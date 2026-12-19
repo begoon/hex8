@@ -1,0 +1,21 @@
+# Changelog
+
+All notable changes to hex8. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+versions follow [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-19
+
+### Added
+
+- Hiew-like TUI viewer (`uvx hex8 FILE`) with Header, Text, Hex and Disasm views.
+- RK file formats: `.rk`/`.rkr`, `.gam`/`.pki`/`.rki` (E6 prefix), `.rks` (Specialist), `.bin`,
+  `#!rk86` hex text; header and footer analysis with the monitor F82A checksum.
+- Disassembly for 8080, Z80, 6502 and 6800 ported from rk86-js, with monitor call comments,
+  branch and data previews, follow/return navigation and data regions.
+- RK and ASCII encodings, raw file mode, goto, hex/text search with `??` wildcards.
+- `--dump` to print any view to stdout.
+
+[Unreleased]: https://github.com/begoon/hex8/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/begoon/hex8/releases/tag/v0.1.0

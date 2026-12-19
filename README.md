@@ -77,3 +77,5 @@ just golden    # regenerate tests/golden from ../rk86-js with bun
 ```
 
 The opcode tables in `src/hex8/tables` are copied from rk86-js `src/lib/hexview`.
+
+See [RELEASING.md](RELEASING.md) for releases and [CHANGELOG.md](CHANGELOG.md) for changes.
