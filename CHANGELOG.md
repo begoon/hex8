@@ -5,6 +5,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Hex view shows data regions (bytes and characters in the data colour), also in raw mode.
+
 ### Changed
 
 - README: how to install uv/uvx, and the MIT license.

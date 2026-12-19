@@ -188,3 +188,23 @@ def test_jump_arrows():
         text = "\n".join(lines)
         assert "JMP   3000 ↺" in text and "JZ    3000 ↑" in text and "CALL  3010 ↓" in text
         assert "LXI   H, 3000 ↑" not in text and "LXI   H, 3000 ↓" not in text
+
+
+def test_hex_view_shows_regions():
+    from hex8 import palette as P
+    from hex8.listing import Region
+    from hex8.views import HexView
+
+    doc = Document(parse("TENNIS.RK", (FILES / "TENNIS.RK").read_bytes()))
+    doc.regions = [Region(2, 5)]
+    view = HexView(doc)
+
+    def byte_styles(text):
+        spans = [str(span.style) for span in text.spans if text.plain[span.start : span.end].strip()]
+        return spans[1:]  # without the address
+
+    styles = byte_styles(view.render(0, -1, None))
+    assert styles[2:6] == [P.DATA] * 4 and P.DATA not in styles[:2] + styles[6:16]
+    doc.raw = True  # the same payload bytes, now 4 bytes further on
+    styles = byte_styles(view.render(0, -1, None))
+    assert styles[6:10] == [P.DATA] * 4 and P.DATA not in styles[4:6]

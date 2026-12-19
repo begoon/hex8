@@ -122,6 +122,11 @@ class Document:
     def addr_text(self, pos: int) -> str:
         return f"{self.address(pos):05X}" if self.raw and len(self.data) > 0x10000 else hex4(self.address(pos))
 
+    def in_region(self, pos: int) -> bool:
+        """Is a buffer position inside a data region? Regions are kept as payload offsets."""
+        offset = pos - (self.file.offset if self.raw else 0)
+        return any(r.start <= offset <= r.end for r in self.regions)
+
     def zone(self, pos: int) -> str:
         """In raw mode: "header", "footer" or "payload" for a file offset."""
         if not self.raw or self.file.format == "bin":
@@ -196,14 +201,15 @@ class HexView(View):
                 continue
             b = data[pos]
             zone = doc.zone(pos)
-            style = HEADER if zone == "header" else FOOTER if zone == "footer" else BYTES
+            in_region = doc.in_region(pos)
+            style = HEADER if zone == "header" else FOOTER if zone == "footer" else DATA if in_region else BYTES
             if mark is not None and min(mark, cursor) <= pos <= max(mark, cursor):
                 style += " " + MARK
             if pos == cursor:
                 style = CURSOR
             t.append(hex2(b), style)
             t.append(" ")
-            cstyle = CURSOR if pos == cursor else (CHARS if 32 <= b < 128 else DIM)
+            cstyle = CURSOR if pos == cursor else (DATA if in_region else CHARS if 32 <= b < 128 else DIM)
             chars.append(doc.char(b), cstyle)
         t.append(" ")
         t.append_text(chars)
