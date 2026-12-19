@@ -65,7 +65,7 @@ HELP = """\
   u               turn the region under the cursor back into code
   Esc             cancel the mark
 
-  F10  q          quit
+  F10  q  Esc     quit (Esc cancels a pending mark first)
 """
 
 
@@ -613,11 +613,13 @@ class Hex8(App):
         self.refresh_view()
 
     def action_escape(self) -> None:
+        if self.modal_open():
+            return
         if self.mark is not None:
             self.mark = None
             self.refresh_view()
-        elif self.message:
-            self.say("")
+        else:
+            self.exit()
 
 
 def parse_search(value: str, encoding: str) -> tuple[bytes, list[bool]] | None:

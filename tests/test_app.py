@@ -65,6 +65,17 @@ async def test_goto_centers():
         assert listing.scroll_offset.y == 0  # near the top: no negative scroll
 
 
+async def test_escape():
+    app = make(mode="Disasm")
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.press("g", "escape")  # closes the prompt only
+        assert app.is_running and type(app.screen).__name__ != "Prompt"
+        await pilot.press("asterisk", "escape")  # cancels the mark only
+        assert app.is_running and app.mark is None
+        await pilot.press("escape")
+        assert not app.is_running
+
+
 async def test_find():
     app = make(mode="Hex")
     async with app.run_test(size=(120, 40)) as pilot:

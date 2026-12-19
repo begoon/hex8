@@ -53,7 +53,7 @@ The checksum is the monitor's F82A algorithm.
 | Shift+F7, n | find next |
 | `*` … `*` | mark a data region (Disasm); `u` removes it, Esc cancels |
 | F1, ? | help |
-| F10, q | quit |
+| F10, q, Esc | quit (Esc cancels a pending mark first) |
 
 ## Command line
 
