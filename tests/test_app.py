@@ -90,6 +90,24 @@ async def test_goto_from_header_centers():
         assert app.view.row_of(app.pos) - listing.scroll_offset.y == listing.size.height // 2
 
 
+async def test_view_switch_does_not_split_instructions():
+    app = make(mode="Hex")
+    async with app.run_test(size=(120, 40)) as pilot:
+        # 4004: CD 18 F8 CALL F818. Put the hex cursor on its operand, then switch to Disasm.
+        await pilot.press("right", "right", "right", "right", "right")
+        assert app.pos == 5
+        app.set_mode("Disasm")
+        await pilot.pause()
+        view = app.view
+        assert app.doc.boundary == 0
+        row = view.rows[view.row_of(app.pos)]
+        assert (row.pos, "".join(t.text for t in row.tokens)) == (4, "CALL F818")
+        await pilot.press("g", *"\b" * 4, *"4005", "enter")  # an explicit jump still realigns
+        assert app.doc.boundary == 5
+        await pilot.press("g", *"\b" * 4, *"4010", "enter")  # and the next jump clears it
+        assert app.doc.boundary == 0
+
+
 async def test_find():
     app = make(mode="Hex")
     async with app.run_test(size=(120, 40)) as pilot:

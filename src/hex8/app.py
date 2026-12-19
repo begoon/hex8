@@ -246,7 +246,6 @@ class Hex8(App):
         elif self.start_offset is not None:
             pos = self.start_offset - (0 if self.doc.raw else self.doc.file.offset)
             if 0 <= pos < len(self.doc.data):
-                self.align(pos)
                 self.set_pos(pos)
                 self.center()
 
@@ -350,9 +349,12 @@ class Hex8(App):
             listing.scroll_to(y=top, animate=False, immediate=True)
 
     def align(self, pos: int) -> None:
-        """Make an instruction start at pos in the disassembly (a jump into an operand)."""
+        """Make an instruction start at pos in the disassembly: only for explicit jumps (goto, follow,
+        return) into the middle of an instruction. Elsewhere the cursor just sits on the instruction
+        that contains pos, so view switches, restored positions and finds never split code."""
         disasm = self.views["Disasm"]
         assert isinstance(disasm, DisasmView)
+        self.doc.boundary = 0  # a new jump replaces the previous forced start
         disasm.rebuild(0)
         if not disasm.is_row_start(pos):
             self.doc.boundary = pos
@@ -424,8 +426,6 @@ class Hex8(App):
             self.last_mode = self.mode
         self.mode = mode
         self.message = ""
-        if mode == "Disasm":
-            self.align(self.pos)
         self.refresh_view()
         if mode == "Header":
             top = self.header_top
@@ -463,7 +463,6 @@ class Hex8(App):
             return
         self.doc.cpu = CPUS[(CPUS.index(self.doc.cpu) + 1) % len(CPUS)]
         self.doc.boundary = 0
-        self.align(self.pos)
         self.views["Header"].rebuild(0)
         self.refresh_view()
 
@@ -488,7 +487,6 @@ class Hex8(App):
         self.pos = max(0, self.pos + shift)
         if doc.raw and self.pos == doc.file.offset and self.mode != "Header":
             self.pos = 0  # show the header bytes when starting from the top
-        self.align(self.pos)
         self.refresh_view()
 
     def action_width(self) -> None:
@@ -564,7 +562,6 @@ class Hex8(App):
         if self.mode == "Header":
             self.mode = self.last_mode
         self.history.append(self.pos)
-        self.align(found)
         self.set_pos(found)
         self.center()
         if found <= self.history[-1]:

@@ -12,6 +12,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Only explicit jumps (goto, follow, return) force an instruction to start mid-code; switching
+  to Disasm, changing CPU or raw mode, restoring the saved position and find no longer split
+  instructions (e.g. `CD 18 F8` shown as `DB CD`, `NOP?`, `RM`), and a new jump clears the old forced start.
 - Switching views keeps the cursor row centered; goto from the Header view centers it too.
 - F4 cycles through all views (Header → Text → Hex → Disasm); Shift+F4 (or `m`) opens the view menu.
 - Borland Turbo Vision look: CGA palette, framed editor window, grey menu bar and status line
