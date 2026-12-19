@@ -1,6 +1,6 @@
 [project]
 name = "hex8"
-version = "0.2.0"
+version = "0.2.1"
 description = "Hiew-like console viewer for Radio-86RK files: header, text, hex and 8080/Z80/6502/6800 disassembly views"
 readme = "README.md"
 license = "MIT"
