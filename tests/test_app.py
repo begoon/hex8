@@ -54,6 +54,17 @@ async def test_raw_mode_and_regions():
         assert not app.doc.raw
 
 
+async def test_goto_centers():
+    app = make(mode="Hex")
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.press("g", "backspace", "backspace", "backspace", "backspace", *"4400", "enter")
+        listing = app.listing
+        row = app.view.row_of(app.pos)
+        assert app.pos == 0x400 and row - listing.scroll_offset.y == listing.size.height // 2
+        await pilot.press("g", "backspace", "backspace", "backspace", "backspace", *"4010", "enter")
+        assert listing.scroll_offset.y == 0  # near the top: no negative scroll
+
+
 async def test_find():
     app = make(mode="Hex")
     async with app.run_test(size=(120, 40)) as pilot:

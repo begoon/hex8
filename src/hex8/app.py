@@ -349,6 +349,15 @@ class Hex8(App):
             self.mode = self.last_mode
         self.align(pos)
         self.set_pos(pos)
+        self.center()
+
+    def center(self) -> None:
+        """Scroll so the cursor row is in the middle of the screen (after goto, follow, find, return)."""
+        view = self.view
+        if view.follows_cursor and view.row_count():
+            listing = self.listing
+            top = max(0, view.row_of(self.pos) - listing.size.height // 2)
+            listing.scroll_to(y=top, animate=False, immediate=True)
 
     def align(self, pos: int) -> None:
         """Make an instruction start at pos in the disassembly (a jump into an operand)."""
@@ -529,6 +538,7 @@ class Hex8(App):
         pos = self.history.pop()
         self.align(pos)
         self.set_pos(pos)
+        self.center()
 
     def action_find(self) -> None:
         if self.modal_open():
@@ -561,6 +571,7 @@ class Hex8(App):
         self.history.append(self.pos)
         self.align(found)
         self.set_pos(found)
+        self.center()
         if found <= self.history[-1]:
             self.say("wrapped to the top")
 

@@ -5,6 +5,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Goto (F5), follow, return and find put the cursor row in the middle of the screen.
+
 ## [0.1.0] - 2026-12-19
 
 ### Added
