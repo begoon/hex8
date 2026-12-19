@@ -5,6 +5,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-19
+
 ### Added
 
 - Editing in Hex and Disasm: `a` overwrites up to 16 bytes (hex or `"text"`) at the cursor in a
@@ -50,5 +52,6 @@ versions follow [Semantic Versioning](https://semver.org/).
 - RK and ASCII encodings, raw file mode, goto, hex/text search with `??` wildcards.
 - `--dump` to print any view to stdout.
 
-[Unreleased]: https://github.com/begoon/hex8/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/begoon/hex8/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/begoon/hex8/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/begoon/hex8/releases/tag/v0.1.0
