@@ -22,6 +22,11 @@ uvx hex8 TENNIS.RK
 
 ![Header view](docs/header.svg)
 
+The look is Borland Turbo Vision: CGA colours, a framed editor window, grey menu bar and
+status line with red hotkeys, grey dialogs with drop shadows and green shadowed buttons.
+
+![Go to dialog](docs/goto.svg)
+
 ## File formats
 
 | extension | layout |

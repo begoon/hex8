@@ -12,27 +12,32 @@ from rich.text import Text
 
 from .decode import character, decode, hex2, hex4
 from .listing import Region, Row, branch_target, code_rows, operand_preview
+from .palette import (
+    ADDR,
+    BAD,
+    BYTES,
+    CHARS,
+    COMMENT,
+    CURSOR,
+    DATA,
+    DIM,
+    FOOTER,
+    HEADER,
+    LABEL,
+    MARK,
+    MNEMONIC,
+    NOTE,
+    OK,
+    OPCODE,
+    OPERAND,
+    SYSTEM,
+    TARGET,
+    TEXT,
+    TITLE,
+    UNDOC,
+    VALUE,
+)
 from .rkfile import RKFile
-
-# Hiew-like palette on a blue background.
-ADDR = "bold yellow"
-BYTES = "bright_white"
-CHARS = "bright_cyan"
-DIM = "grey62"
-MNEMONIC = "bold bright_white"
-OPERAND = "bright_cyan"
-TARGET = "bold bright_green"
-UNDOC = "bold red"
-SYSTEM = "green"
-COMMENT = "grey62"
-HEADER = "bold magenta"
-FOOTER = "bold bright_red"
-DATA = "khaki1"
-CURSOR = "black on bright_cyan"
-MARK = "on dark_cyan"
-LABEL = "bold yellow"
-OK = "bold bright_green"
-BAD = "bold bright_red"
 
 
 class Document:
@@ -186,20 +191,14 @@ class TextView(View):
         start = self.starts[row]
         end = self.starts[row + 1] if row + 1 < len(self.starts) else len(doc.data)
         t = Text()
-        t.append(doc.addr_text(start), DIM)
+        t.append(doc.addr_text(start), ADDR)
         t.append("  ")
         for pos in range(start, end):
             b = doc.data[pos]
             if b in (0x0A, 0x0D):
                 continue
             zone = doc.zone(pos)
-            style = (
-                HEADER
-                if zone == "header"
-                else FOOTER
-                if zone == "footer"
-                else ("bright_white" if 32 <= b < 128 else DIM)
-            )
+            style = HEADER if zone == "header" else FOOTER if zone == "footer" else (TEXT if 32 <= b < 128 else DIM)
             t.append(doc.char(b), style)
         if row == self.row_of(cursor):
             t.stylize(CURSOR)
@@ -253,7 +252,7 @@ class DisasmView(View):
         t.append(doc.addr_text(r.pos), ADDR)
         t.append("  ")
         slots = 16 if r.region else (4 if doc.cpu == "Z80" else 3)
-        t.append(" ".join(hex2(b) for b in chunk).ljust(3 * slots - 1), DATA if r.region else DIM)
+        t.append(" ".join(hex2(b) for b in chunk).ljust(3 * slots - 1), DATA if r.region else OPCODE)
         t.append("  ")
         if r.region:
             t.append("".join(doc.char(b) for b in chunk), DATA)
@@ -321,7 +320,7 @@ def header_lines(doc: Document) -> list[Text]:
     f = doc.file
     lines: list[Text] = []
 
-    def line(label: str = "", value: str | Text = "", style: str = BYTES) -> None:
+    def line(label: str = "", value: str | Text = "", style: str = VALUE) -> None:
         t = Text()
         t.append(f"  {label:<14}", LABEL)
         if isinstance(value, Text):
@@ -332,7 +331,7 @@ def header_lines(doc: Document) -> list[Text]:
 
     def title(s: str) -> None:
         lines.append(Text())
-        lines.append(Text(" " + s, "bold bright_white underline"))
+        lines.append(Text(" " + s, TITLE + " underline"))
 
     title("File")
     line("name", f.name)
@@ -350,7 +349,7 @@ def header_lines(doc: Document) -> list[Text]:
         i = 1 if f.prefix else 0
         hb = Text()
         hb.append(_hexbytes(f.image[: f.offset]), HEADER)
-        hb.append(f"   (file offset 0000..{hex4(f.offset - 1)})", DIM)
+        hb.append(f"   (file offset 0000..{hex4(f.offset - 1)})", NOTE)
         line("bytes", hb)
         line("E6 prefix", "yes" if f.prefix else "no")
         endian = "LE" if f.format == "rks" else "BE"
@@ -374,13 +373,13 @@ def header_lines(doc: Document) -> list[Text]:
         fb = Text()
         fb.append(_hexbytes(f.image[ft.offset :], 24) or "none", FOOTER)
         if ft.length:
-            fb.append(f"   (file offset {hex4(ft.offset)}..{hex4(ft.offset + ft.length - 1)})", DIM)
+            fb.append(f"   (file offset {hex4(ft.offset)}..{hex4(ft.offset + ft.length - 1)})", NOTE)
         line("bytes", fb)
         if f.format == "rk":
             line("padding", f"{ft.padding} zero byte(s)")
-            line("sync E6", "yes" if ft.sync else "no", BYTES if ft.sync else BAD)
+            line("sync E6", "yes" if ft.sync else "no", VALUE if ft.sync else BAD)
         if ft.stored is None:
-            line("checksum", "not stored", DIM)
+            line("checksum", "not stored", NOTE)
         else:
             c = Text()
             c.append(f"stored {hex4(ft.stored)}, computed {hex4(f.checksum)}  ")
@@ -403,7 +402,7 @@ def header_lines(doc: Document) -> list[Text]:
             length, tokens = decode(doc.cpu, f.payload, pos, f.start + pos)
             t = Text()
             t.append(f"  {hex4(f.start + pos)}  ", ADDR)
-            t.append(" ".join(hex2(b) for b in f.payload[pos : pos + length]).ljust(12), DIM)
+            t.append(" ".join(hex2(b) for b in f.payload[pos : pos + length]).ljust(12), OPCODE)
             t.append("".join(tok.text for tok in tokens), MNEMONIC)
             kind, preview = operand_preview(doc.cpu, f.payload, f.start, doc.encoding, tokens)
             if preview:

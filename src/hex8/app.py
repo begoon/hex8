@@ -7,16 +7,16 @@ from typing import ClassVar
 from rich.text import Text
 from textual.app import App, ComposeResult
 from textual.binding import Binding, BindingType
-from textual.containers import Vertical
 from textual.geometry import Size
 from textual.screen import ModalScreen
 from textual.scroll_view import ScrollView
 from textual.strip import Strip
-from textual.widgets import Input, Label, OptionList, Static
-from textual.widgets.option_list import Option
+from textual.widgets import Static
 
 from . import __version__
+from . import palette as P
 from .decode import CPUS, ENCODINGS, encode_text, hex2, hex4
+from .dialogs import Help, ModeMenu, Prompt
 from .listing import Region
 from .views import CURSOR, DisasmView, Document, HeaderView, HexView, TextView, View
 
@@ -48,7 +48,7 @@ HELP = """\
 [b]Settings[/b]
   F2  c           CPU: 8080 → Z80 → 6502 → 6800
   F3  e           encoding: RK (60-7F Cyrillic) ↔ ASCII
-  F6  r           raw file (header and footer bytes, file offsets) ↔ payload (load addresses)
+  F6  r           raw file with header/footer bytes ↔ payload at load addresses
   F9  w           hex bytes per row: 8 / 16 / 32
 
 [b]Navigation[/b]
@@ -71,7 +71,14 @@ HELP = """\
 
 class Listing(ScrollView, can_focus=True):
     DEFAULT_CSS = """
-    Listing { background: #0000a8; color: #a8a8a8; overflow-x: hidden; scrollbar-background: #0000a8; scrollbar-color: #00a8a8; }
+    Listing {
+        background: #0000AA; color: #FFFF55; overflow-x: hidden;
+        border: double #FFFFFF; border-title-align: center; border-title-color: #FFFFFF; border-title-style: bold;
+        border-subtitle-align: right; border-subtitle-color: #FFFFFF;
+        scrollbar-background: #0000AA; scrollbar-background-hover: #0000AA; scrollbar-background-active: #0000AA;
+        scrollbar-color: #00AAAA; scrollbar-color-hover: #55FFFF; scrollbar-color-active: #55FFFF;
+        scrollbar-size-vertical: 1;
+    }
     """
     BINDINGS: ClassVar[list[BindingType]] = [
         Binding("up", "move(-1)", show=False),
@@ -84,6 +91,7 @@ class Listing(ScrollView, can_focus=True):
         Binding("end", "edge(1)", show=False),
         Binding("ctrl+home", "edge(0)", show=False),
         Binding("ctrl+end", "edge(1)", show=False),
+        Binding("enter,tab", "app.cycle", show=False),
     ]
 
     @property
@@ -99,7 +107,7 @@ class Listing(ScrollView, can_focus=True):
         if row >= view.row_count():
             if row == 0:
                 return (
-                    Strip(list(Text(" (empty)", "grey62").render(app.console, end="")))
+                    Strip(list(Text(" (empty)", P.NOTE).render(app.console, end="")))
                     .apply_style(style)
                     .adjust_cell_length(width, style)
                 )
@@ -145,92 +153,23 @@ class Listing(ScrollView, can_focus=True):
 
 
 class StatusBar(Static):
-    DEFAULT_CSS = "StatusBar { background: #00a8a8; color: black; height: 1; }"
+    DEFAULT_CSS = "StatusBar { background: #AAAAAA; color: #000000; height: 1; }"
 
 
 class KeyBar(Static):
-    DEFAULT_CSS = "KeyBar { background: black; height: 1; }"
+    DEFAULT_CSS = "KeyBar { background: #AAAAAA; color: #000000; height: 1; }"
 
     def on_mount(self) -> None:
-        t = Text()
+        t = Text(no_wrap=True, overflow="crop")
         for key, label in KEYS:
-            t.append(key, "bold white")
-            t.append(label.ljust(7), "black on #00a8a8")
-            t.append(" ")
+            t.append(f" F{key}", P.HOTKEY)
+            t.append(f" {label} ", P.BAR)
         self.update(t)
-
-
-class Prompt(ModalScreen[str | None]):
-    DEFAULT_CSS = """
-    Prompt { align: center middle; }
-    Prompt > Vertical { width: 60; height: auto; border: double #ffffff; background: #00a8a8; padding: 0 1; }
-    Prompt Label { color: black; }
-    """
-    BINDINGS: ClassVar[list[BindingType]] = [Binding("escape", "cancel", show=False)]
-
-    def __init__(self, title: str, value: str = "", hint: str = ""):
-        super().__init__()
-        self.title_text, self.value, self.hint = title, value, hint
-
-    def compose(self) -> ComposeResult:
-        with Vertical():
-            yield Label(self.title_text)
-            yield Input(value=self.value)
-            if self.hint:
-                yield Label(self.hint)
-
-    def on_input_submitted(self, event: Input.Submitted) -> None:
-        self.dismiss(event.value)
-
-    def action_cancel(self) -> None:
-        self.dismiss(None)
-
-
-class ModeMenu(ModalScreen[str | None]):
-    DEFAULT_CSS = """
-    ModeMenu { align: center middle; }
-    ModeMenu OptionList { width: 24; height: auto; border: double #ffffff; background: #00a8a8; color: black; }
-    """
-    BINDINGS: ClassVar[list[BindingType]] = [Binding("escape", "cancel", show=False)]
-
-    def __init__(self, current: str):
-        super().__init__()
-        self.current = current
-
-    def compose(self) -> ComposeResult:
-        menu = OptionList(*[Option(f"{i + 1}  {m}", id=m) for i, m in enumerate(MODES)])
-        menu.border_title = "Mode"
-        menu.highlighted = MODES.index(self.current)
-        yield menu
-
-    def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
-        self.dismiss(event.option.id)
-
-    def on_key(self, event) -> None:
-        if event.character and event.character in "1234":
-            self.dismiss(MODES[int(event.character) - 1])
-
-    def action_cancel(self) -> None:
-        self.dismiss(None)
-
-
-class Help(ModalScreen[None]):
-    DEFAULT_CSS = """
-    Help { align: center middle; }
-    Help Static { width: 92; height: auto; border: double #ffffff; background: #0000a8; color: #ffffff; padding: 0 1; }
-    """
-
-    def compose(self) -> ComposeResult:
-        yield Static(HELP.format(version=__version__))
-
-    def on_key(self, event) -> None:
-        event.stop()
-        self.dismiss(None)
 
 
 class Hex8(App):
     TITLE = "hex8"
-    CSS = "Screen { background: #0000a8; }"
+    CSS = "#_default { background: #0000AA; }"
     ENABLE_COMMAND_PALETTE = False
     BINDINGS: ClassVar[list[BindingType]] = [
         Binding("f1,question_mark", "help", show=False),
@@ -244,7 +183,6 @@ class Hex8(App):
         Binding("f8,i", "header", show=False),
         Binding("f9,w", "width", show=False),
         Binding("f10,q", "quit", show=False),
-        Binding("enter,tab", "cycle", show=False),
         Binding("backspace", "back", show=False),
         Binding("asterisk", "mark", show=False),
         Binding("u", "unmark", show=False),
@@ -339,28 +277,36 @@ class Hex8(App):
 
     def update_status(self) -> None:
         doc, f = self.doc, self.doc.file
-        t = Text(no_wrap=True, overflow="ellipsis")
-        t.append(f" {f.name} ", "bold")
-        t.append("│ ")
-        t.append(self.mode, "bold")
-        t.append(f" {doc.cpu} {doc.encoding}")
+        t = Text(no_wrap=True, overflow="ellipsis", style=P.BAR)
+
+        def item(hot: str, rest: str) -> None:
+            t.append("  ")
+            t.append(hot, P.HOTKEY)
+            t.append(rest)
+
+        t.append(" ≡ ")
+        item(self.mode[0], self.mode[1:])
+        item(doc.cpu[0], doc.cpu[1:])
+        item(doc.encoding[0], doc.encoding[1:])
         if doc.raw:
-            t.append(" RAW", "bold red")
-        t.append(" │ ")
+            item("R", "aw")
         if f.format != "bin":
-            t.append(f"{f.format.upper()} {hex4(f.start)}-{hex4(f.end)} entry {hex4(f.entry)} ")
+            t.append(f"   {f.format.upper()} {hex4(f.start)}-{hex4(f.end)} entry {hex4(f.entry)} ")
             ok = f.checksum_ok
-            t.append("✓" if ok else "✗" if ok is False else "–", "bold" if ok else "bold red")
-            t.append(" │ ")
+            t.append("✓" if ok else "✗" if ok is False else "–", P.BAR_OK if ok else P.BAR_BAD)
         data = doc.data
         if data and self.view.follows_cursor:
-            t.append(f"{doc.addr_text(self.pos)}: {hex2(data[self.pos])}", "bold")
+            t.append(f"   {doc.addr_text(self.pos)}: {hex2(data[self.pos])}")
             t.append(f"  off {hex4(self.pos + (0 if doc.raw else f.offset))}")
         if self.mark is not None:
-            t.append(f"  mark {doc.addr_text(self.mark)}", "bold red")
+            t.append(f"  mark {doc.addr_text(self.mark)}", P.BAR_BAD)
         if self.message:
-            t.append("  " + self.message, "bold white on red")
+            t.append("  ")
+            t.append(f" {self.message} ", P.ERROR)
         self.query_one("#status", StatusBar).update(t)
+        listing = self.listing
+        listing.border_title = f" {f.name} "
+        listing.border_subtitle = f" {self.mode} "
 
     def say(self, message: str) -> None:
         self.message = message
@@ -495,7 +441,7 @@ class Hex8(App):
             if mode:
                 self.set_mode(mode)
 
-        self.push_screen(ModeMenu(self.mode), chosen)
+        self.push_screen(ModeMenu(MODES, self.mode), chosen)
 
     def action_cpu(self) -> None:
         if self.modal_open():
@@ -538,7 +484,7 @@ class Hex8(App):
 
     def action_help(self) -> None:
         if not self.modal_open():
-            self.push_screen(Help())
+            self.push_screen(Help(HELP.format(version=__version__)))
 
     def action_goto(self) -> None:
         if self.modal_open():
@@ -561,7 +507,7 @@ class Hex8(App):
                 return
             self.jump(address, is_offset=self.doc.raw)
 
-        self.push_screen(Prompt("Go to", self.doc.addr_text(self.pos), hint), chosen)
+        self.push_screen(Prompt("Go to", "Address", self.doc.addr_text(self.pos), hint), chosen)
 
     def action_back(self) -> None:
         if self.modal_open():
@@ -588,7 +534,7 @@ class Hex8(App):
             self.search, self.search_mask = pattern
             self.action_find_next()
 
-        self.push_screen(Prompt("Find", "", 'hex bytes like CD 18 F8 (?? matches any) or "text"'), chosen)
+        self.push_screen(Prompt("Find", "Bytes", "", 'hex like CD 18 F8 (?? = any byte) or "text"'), chosen)
 
     def action_find_next(self) -> None:
         if self.modal_open():

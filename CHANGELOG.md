@@ -12,6 +12,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Borland Turbo Vision look: CGA palette, framed editor window, grey menu bar and status line
+  with red hotkeys, grey dialogs with drop shadows, green shadowed buttons (OK / Cancel), a popup
+  view menu and a cyan help window.
+- Tab cycles the views as documented (it was taken by focus switching).
 - `uvx --from .` and `uv run` rebuild when the sources change (uv `cache-keys`).
 - Esc quits from the main view (it still cancels a pending data-region mark first).
 - Goto (F5), follow, return, find and the restored position put the cursor row in the middle of the screen.
