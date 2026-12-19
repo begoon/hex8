@@ -112,7 +112,7 @@ def main(argv: list[str] | None = None) -> int:
 
     from .app import Hex8
 
-    app = Hex8(doc, mode, args.address, session.offset, session.last_mode)
+    app = Hex8(doc, mode, args.address, session.offset, session.last_mode, path=args.file)
     app.run()
     if use_state and app.ready:
         state.save(args.file, len(raw), app.snapshot())

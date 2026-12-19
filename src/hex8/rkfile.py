@@ -64,6 +64,7 @@ class RKFile:
     footer: Footer | None = None
     metadata: dict[str, str] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
+    requested: str = "auto"  # format asked for (by extension or --format), kept when re-parsing after edits
 
     @property
     def size(self) -> int:
@@ -136,7 +137,6 @@ def detect_format(name: str, image: bytes) -> str:
 
 
 def parse(name: str, raw: bytes, fmt: str = "auto") -> RKFile:
-    name = PurePath(name).name
     image = raw
     metadata: dict[str, str] = {}
     source = "binary"
@@ -145,9 +145,18 @@ def parse(name: str, raw: bytes, fmt: str = "auto") -> RKFile:
         image = convert_hex_to_binary(text)
         metadata = extract_metadata(text)
         source = "hex text"
+    return from_image(name, image, fmt, metadata, source)
+
+
+def from_image(
+    name: str, image: bytes, fmt: str = "auto", metadata: dict[str, str] | None = None, source: str = "binary"
+) -> RKFile:
+    """Parse file bytes (already decoded from #!rk86 text). Used again after every edit."""
+    name = PurePath(name).name
     if fmt == "auto":
         fmt = detect_format(name, image)
-    file = RKFile(name=name, image=image, format=fmt, source=source, metadata=metadata)
+    file = RKFile(name=name, image=bytes(image), format=fmt, source=source, metadata=dict(metadata or {}))
+    file.requested = fmt
     if len(image) > 0x10000 and fmt == "bin":
         file.warnings.append(f"file is {len(image)} bytes, more than 64K")
     if fmt == "rk":
@@ -158,6 +167,21 @@ def parse(name: str, raw: bytes, fmt: str = "auto") -> RKFile:
         _parse_bin(file)
     _apply_entry(file)
     return file
+
+
+def with_checksum(file: RKFile) -> bytes:
+    """File bytes with the stored footer checksum set to the payload checksum."""
+    image = bytearray(file.image)
+    footer = file.footer
+    if footer is None or footer.stored is None:
+        return bytes(image)
+    s = file.checksum
+    if file.format == "rks":
+        image[footer.offset : footer.offset + 2] = bytes([s & 0xFF, s >> 8])
+    else:
+        at = footer.offset + footer.padding + 1  # after the zero padding and the E6 sync byte
+        image[at : at + 2] = bytes([s >> 8, s & 0xFF])
+    return bytes(image)
 
 
 def _meta_hex(file: RKFile, key: str) -> int | None:

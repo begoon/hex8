@@ -52,15 +52,29 @@ The checksum is the monitor's F82A algorithm.
 | F2, c | CPU: 8080 → Z80 → 6502 → 6800 |
 | F3, e | encoding: RK ↔ ASCII |
 | F6, r | raw file (header/footer bytes highlighted, file offsets) ↔ payload (load addresses) |
-| F9, w | hex bytes per row |
+| w | hex bytes per row |
 | F5, g | go to address (hex, or `entry`/`start`/`end`) |
 | → | follow the jump/call/operand target (Disasm); move by byte (Hex) |
 | ←, Backspace | return, step by step through the jump history |
 | F7, / | find hex bytes (`CD 18 F8`, `??` = any byte) or `"text"` |
 | Shift+F7, n | find next |
 | `*` … `*` | mark a data region (Disasm); `u` removes it, Esc cancels |
+| a | edit (Hex, Disasm): overwrite up to 16 bytes at the cursor, hex or `"text"` |
+| A | undo the last edit, after confirmation |
+| F9 | save, after confirmation; a checksum that was valid stays valid |
 | F1, ? | help |
 | F10, q, Esc | quit (Esc cancels a pending mark first) |
+
+## Editing
+
+`a` in Hex or Disasm opens an edit dialog prefilled with the bytes under the cursor (the byte in Hex,
+the whole instruction in Disasm). Up to 16 bytes, typed as hex (`CD 18 F8`, `CD18F8`) or `"text"` in
+the current encoding, overwrite the file at the cursor; Disasm decodes again at once. In raw mode the
+header and footer can be edited too, and a new start/end takes effect immediately.
+
+The frame shows `[ Saved ]` or `[ Modified ]`. `A` undoes edits one at a time. F9 writes the file
+after confirmation; if its RK checksum was valid when opened, the stored checksum is updated to match
+the new payload. Quitting with unsaved changes asks first. `#!rk86` hex text files are read-only.
 
 ## Saved state
 

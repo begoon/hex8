@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import ClassVar
 
 from rich.markup import escape
@@ -17,7 +18,7 @@ from textual.widgets import Static
 from . import __version__
 from . import palette as P
 from .decode import CPUS, ENCODINGS, encode_text, hex2, hex4
-from .dialogs import Help, ModeMenu, Prompt
+from .dialogs import Confirm, Help, ModeMenu, Prompt
 from .listing import Region
 from .views import CURSOR, DisasmView, Document, HeaderView, HexView, TextView, View
 
@@ -34,7 +35,7 @@ KEYS = [
     ("6", "Raw"),
     ("7", "Find"),
     ("8", "Header"),
-    ("9", "Width"),
+    ("9", "Save"),
     ("10", "Quit"),
 ]
 
@@ -52,7 +53,7 @@ HELP = """\
   F2  c           CPU: 8080 → Z80 → 6502 → 6800
   F3  e           encoding: RK (60-7F Cyrillic) ↔ ASCII
   F6  r           raw file with header/footer bytes ↔ payload at load addresses
-  F9  w           hex bytes per row: 8 / 16 / 32
+  w               hex bytes per row: 8 / 16 / 32
 
 [b]Navigation[/b]
   ↑ ↓ PgUp PgDn   move; ← → move by byte in Hex
@@ -62,6 +63,11 @@ HELP = """\
   ← Backspace     return from a follow or goto (any number of steps back)
   F7  /           find hex bytes (CD 18 F8, ?? = any) or "text"
   Shift+F7  n     find next
+
+[b]Editing[/b] (Hex, Disasm)
+  a               overwrite up to 16 bytes at the cursor: hex (CD 18 F8) or "text"
+  A               undo the last edit (asks first)
+  F9              save the file (asks first; keeps a valid RK checksum valid)
 
 [b]Data regions[/b] (Disasm)
   *               mark start, then * again at end: show the range as DB rows
@@ -197,8 +203,11 @@ class Hex8(App):
         Binding("f7,slash", "find", show=False),
         Binding("shift+f7,f19,n", "find_next", show=False),
         Binding("f8,i", "header", show=False),
-        Binding("f9,w", "width", show=False),
-        Binding("f10,q", "quit", show=False),
+        Binding("w", "width", show=False),
+        Binding("f9", "save", show=False),
+        Binding("a", "edit", show=False),
+        Binding("A", "undo", show=False),
+        Binding("f10,q", "request_quit", show=False),
         Binding("backspace", "back", show=False),
         Binding("asterisk", "mark", show=False),
         Binding("u", "unmark", show=False),
@@ -212,6 +221,7 @@ class Hex8(App):
         address: int | None = None,
         offset: int | None = None,
         last_mode: str | None = None,
+        path: Path | None = None,
     ):
         super().__init__()
         self.doc = doc
@@ -232,6 +242,7 @@ class Hex8(App):
         self.message = ""
         self.start_address = address
         self.start_offset = offset
+        self.path = path
         self.ready = False  # set once mounted: only then is there a state worth saving
 
     @property
@@ -322,7 +333,8 @@ class Hex8(App):
             layout = f"[bold {P.LIGHT_RED}]Raw[/]"
         else:
             layout = "Parsed"
-        items = [self.mode.lower(), doc.cpu.lower(), doc.encoding, layout]
+        state = f"[bold {P.YELLOW}]Modified[/]" if doc.modified else "Saved"
+        items = [self.mode.lower(), doc.cpu.lower(), doc.encoding, layout, state]
         return "═".join(rf"\[ {item} ]" for item in items)
 
     def say(self, message: str) -> None:
@@ -634,6 +646,119 @@ class Hex8(App):
         doc.regions = kept
         self.refresh_view()
 
+    # ---- editing -------------------------------------------------------------
+
+    def action_edit(self) -> None:
+        if self.modal_open():
+            return
+        view = self.view
+        if not isinstance(view, (HexView, DisasmView)):
+            self.say("edit bytes in the Hex or Disasm view")
+            return
+        data = self.doc.data
+        if not data:
+            return
+        if isinstance(view, DisasmView):
+            row = view.rows[view.row_of(self.pos)]
+            self.pos = row.pos  # edit the whole instruction under the cursor
+            current = data[row.pos : row.pos + row.length]
+        else:
+            current = data[self.pos : self.pos + 1]
+        pos = self.pos
+        where = self.doc.addr_text(pos)
+
+        def chosen(value: str | None) -> None:
+            if value is None:
+                return
+            values = parse_bytes(value, self.doc.encoding)
+            if isinstance(values, str):
+                self.say(values)
+                return
+            written = self.doc.patch(pos, values)
+            if written < len(values):
+                self.say(f"only {written} of {len(values)} bytes fit before the end")
+            if isinstance(self.view, HexView):
+                self.set_pos(pos + written)
+            else:
+                self.set_pos(pos)
+
+        self.push_screen(
+            Prompt(
+                f"Edit {where}", "Bytes", " ".join(hex2(b) for b in current), 'up to 16 hex bytes (CD 18 F8) or "text"'
+            ),
+            chosen,
+        )
+
+    def action_undo(self) -> None:
+        if self.modal_open():
+            return
+        if not self.doc.undo:
+            self.say("nothing to undo")
+            return
+        at, old = self.doc.undo[-1]
+        n = len(old)
+
+        def answered(yes: bool | None) -> None:
+            if not yes:
+                return
+            self.doc.undo_last()
+            pos = at - (0 if self.doc.raw else self.doc.file.offset)
+            self.set_pos(pos)
+            self.say(f"undone: {n} byte(s) at file offset {hex4(at)}")
+
+        message = (
+            f"Undo the last edit: {n} byte(s) at file offset {hex4(at)}?\nRestore {' '.join(hex2(b) for b in old)}"
+        )
+        self.push_screen(Confirm("Undo", message), answered)
+
+    def action_save(self) -> None:
+        if self.modal_open():
+            return
+        doc, f = self.doc, self.doc.file
+        if self.path is None:
+            self.say("no file to save to")
+            return
+        if f.source == "hex text":
+            self.say("saving #!rk86 hex text files is not supported")
+            return
+        if not doc.modified:
+            self.say("no changes to save")
+            return
+        image = doc.image_to_save()
+        changed = sum(a != b for a, b in zip(image, doc.saved, strict=False)) + abs(len(image) - len(doc.saved))
+        lines = [f"Save {self.path.name}?", f"{changed} byte(s) differ from the file on disk."]
+        footer = f.footer
+        if doc.checksum_was_ok and footer is not None and footer.stored is not None and footer.stored != f.checksum:
+            lines.append(f"Checksum {hex4(footer.stored)} will be updated to {hex4(f.checksum)}.")
+
+        def answered(yes: bool | None) -> None:
+            if not yes:
+                return
+            try:
+                self.path.write_bytes(image)
+            except OSError as e:
+                self.say(f"cannot save: {e}")
+                return
+            doc.mark_saved(image)
+            self.refresh_view()
+            self.say(f"saved {self.path.name}")
+
+        self.push_screen(Confirm("Save", "\n".join(lines)), answered)
+
+    def action_request_quit(self) -> None:
+        if self.modal_open():
+            return
+        if not self.doc.modified:
+            self.exit()
+            return
+
+        def answered(yes: bool | None) -> None:
+            if yes:
+                self.exit()
+
+        message = "There are unsaved changes.\nQuit and discard them? (F9 saves)"
+        self.push_screen(Confirm("Quit", message, default_yes=False), answered)
+
     def action_escape(self) -> None:
         if self.modal_open():
             return
@@ -641,7 +766,33 @@ class Hex8(App):
             self.mark = None
             self.refresh_view()
         else:
-            self.exit()
+            self.action_request_quit()
+
+
+def parse_bytes(value: str, encoding: str) -> bytes | str:
+    """Bytes typed in the edit dialog: hex (CD 18 F8 or CD18F8) or "text". Returns an error message on bad input."""
+    v = value.strip()
+    if not v:
+        return "nothing to write"
+    if v[0] in "\"'":
+        text = v[1:-1] if len(v) >= 2 and v[-1] == v[0] else v[1:]
+        data = encode_text(text, encoding)
+    else:
+        tokens = v.split()
+        if len(tokens) == 1 and len(v) > 2:
+            if len(v) % 2:
+                return f"odd number of hex digits: {v}"
+            tokens = [v[i : i + 2] for i in range(0, len(v), 2)]
+        data = bytearray()
+        for tok in tokens:
+            if len(tok) > 2 or any(c not in "0123456789abcdefABCDEF" for c in tok):
+                return f"not a hex byte: {tok}"
+            data.append(int(tok, 16))
+    if not data:
+        return "nothing to write"
+    if len(data) > 16:
+        return f"at most 16 bytes at a time ({len(data)} given)"
+    return bytes(data)
 
 
 def parse_search(value: str, encoding: str) -> tuple[bytes, list[bool]] | None:

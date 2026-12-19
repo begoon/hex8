@@ -38,7 +38,7 @@ from .palette import (
     UNDOC,
     VALUE,
 )
-from .rkfile import RKFile
+from .rkfile import RKFile, from_image, with_checksum
 
 
 class Document:
@@ -46,12 +46,60 @@ class Document:
 
     def __init__(self, file: RKFile, cpu: str = "8080", encoding: str = "RK", raw: bool = False):
         self.file = file
+        self.saved = file.image  # bytes as on disk (after the last save)
+        self.undo: list[tuple[int, bytes]] = []  # (file offset, bytes before the edit)
+        self.checksum_was_ok = file.checksum_ok is not False
         self.cpu = cpu
         self.encoding = encoding
         self.raw = raw
         self.regions: list[Region] = []  # payload offsets
         self.boundary = 0
         self.hex_width = 16
+
+    @property
+    def modified(self) -> bool:
+        return self.file.image != self.saved
+
+    def file_offset(self, pos: int) -> int:
+        return pos if self.raw else self.file.offset + pos
+
+    def patch(self, pos: int, values: bytes) -> int:
+        """Overwrite bytes at a buffer position (payload or raw); returns how many were written.
+
+        Writes stop at the end of the current buffer (the payload, or the whole file in raw mode).
+        The file is parsed again, so header and footer edits in raw mode take effect at once.
+        """
+        values = values[: max(0, len(self.data) - pos)]
+        if not values:
+            return 0
+        at = self.file_offset(pos)
+        image = bytearray(self.file.image)
+        self.undo.append((at, bytes(image[at : at + len(values)])))
+        image[at : at + len(values)] = values
+        self.reparse(bytes(image))
+        return len(values)
+
+    def undo_last(self) -> tuple[int, int] | None:
+        """Revert the last edit; returns (file offset, length) or None when there is nothing to undo."""
+        if not self.undo:
+            return None
+        at, old = self.undo.pop()
+        image = bytearray(self.file.image)
+        image[at : at + len(old)] = old
+        self.reparse(bytes(image))
+        return at, len(old)
+
+    def reparse(self, image: bytes) -> None:
+        f = self.file
+        self.file = from_image(f.name, image, f.requested, f.metadata, f.source)
+
+    def image_to_save(self) -> bytes:
+        """What F9 writes: the checksum is kept valid if it was valid when the file was opened."""
+        return with_checksum(self.file) if self.checksum_was_ok else self.file.image
+
+    def mark_saved(self, image: bytes) -> None:
+        self.reparse(image)
+        self.saved = self.file.image
 
     @property
     def data(self) -> bytes:

@@ -225,3 +225,40 @@ class Help(Dialog):
 
     def on_tvbutton_pressed(self, event: TVButton.Pressed) -> None:
         self.dismiss(None)
+
+
+class Confirm(Dialog):
+    """Yes / No message box. Y and N work as hotkeys, Esc means No."""
+
+    DEFAULT_CSS = """
+    Confirm .message { height: auto; width: 100%; content-align: center middle; text-align: center; }
+    """
+    BINDINGS: ClassVar[list[BindingType]] = [
+        Binding("escape,n", "answer(False)", show=False),
+        Binding("y", "answer(True)", show=False),
+    ]
+
+    def __init__(self, title: str, message: str, default_yes: bool = True):
+        super().__init__()
+        self.box_title, self.message, self.default_yes = title, message, default_yes
+        width = max(44, max(len(line) for line in message.splitlines()) + 8)
+        self.box_size = (width, message.count("\n") + 7)
+
+    def body(self) -> ComposeResult:
+        yield Static(self.message, classes="message")
+        with Horizontal(classes="buttons"):
+            yield TVButton("Yes", "y", id="yes", default=self.default_yes)
+            yield TVButton("No", "n", id="no", default=not self.default_yes)
+
+    def on_mount(self) -> None:
+        super().on_mount()
+        self.query_one("#yes" if self.default_yes else "#no", TVButton).focus()
+
+    def on_tvbutton_pressed(self, event: TVButton.Pressed) -> None:
+        self.dismiss(event.button.id == "yes")
+
+    def action_answer(self, yes: bool) -> None:
+        self.dismiss(yes)
+
+    def action_cancel(self) -> None:
+        self.dismiss(False)
