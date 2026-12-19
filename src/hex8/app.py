@@ -293,17 +293,9 @@ class Hex8(App):
         doc, f = self.doc, self.doc.file
         t = Text(no_wrap=True, overflow="ellipsis", style=P.BAR)
 
-        def item(hot: str, rest: str) -> None:
-            t.append("  ")
-            t.append(hot, P.HOTKEY)
-            t.append(rest)
-
         t.append(" ≡ ")
-        item(self.mode[0], self.mode[1:])
-        item(doc.cpu[0], doc.cpu[1:])
-        item(doc.encoding[0], doc.encoding[1:])
         if f.format != "bin":
-            t.append(f"   {f.format.upper()} {hex4(f.start)}-{hex4(f.end)} entry {hex4(f.entry)} ")
+            t.append(f"  {f.format.upper()} {hex4(f.start)}-{hex4(f.end)} entry {hex4(f.entry)} ")
             ok = f.checksum_ok
             t.append("✓" if ok else "✗" if ok is False else "–", P.BAR_OK if ok else P.BAR_BAD)
         data = doc.data
@@ -318,8 +310,18 @@ class Hex8(App):
         self.query_one("#status", StatusBar).update(t)
         listing = self.listing
         listing.border_title = f" {f.name} "
-        raw = f"[bold {P.LIGHT_RED}]Raw[/] " if doc.raw else ""
-        listing.border_subtitle = f" {raw}{self.mode} "
+        listing.border_subtitle = self.frame_status()
+
+    def frame_status(self) -> str:
+        """Bottom-right of the window frame: view ═ CPU ═ encoding ═ Raw/Parsed."""
+        doc = self.doc
+        if doc.file.format == "bin":
+            layout = "Binary"  # nothing to parse: the file is the payload
+        elif doc.raw:
+            layout = f"[bold {P.LIGHT_RED}]Raw[/]"
+        else:
+            layout = "Parsed"
+        return f" {self.mode} ═ {doc.cpu} ═ {doc.encoding} ═ {layout} "
 
     def say(self, message: str) -> None:
         self.message = message

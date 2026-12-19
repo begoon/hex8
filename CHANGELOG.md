@@ -17,7 +17,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- The Raw indicator moved from the top bar to the bottom-right of the window frame, before the view name.
+- View, CPU, encoding and Raw/Parsed moved from the top bar to the bottom-right of the window frame:
+  `Disasm ═ 8080 ═ RK ═ Parsed` (`Binary` for files without an RK header).
 - Data hints in Disasm comments separate the dump from the characters with `|` instead of `-`.
 - Only explicit jumps (goto, follow, return) force an instruction to start mid-code; switching
   to Disasm, changing CPU or raw mode, restoring the saved position and find no longer split
