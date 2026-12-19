@@ -19,7 +19,7 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 Or install hex8 as a regular command: `uv tool install hex8` (upgrade with `uv tool upgrade hex8`),
 or `pipx install hex8`.
 
-![Disasm view](docs/disasm.svg)
+![Disasm view](https://raw.githubusercontent.com/begoon/hex8/main/docs/disasm.png)
 
 ## Views
 
@@ -32,12 +32,12 @@ or `pipx install hex8`.
   call comments (F803, F809, F818 …), branch target previews and data previews
   for 16-bit operands. Ranges can be turned into `DB` data regions.
 
-![Header view](docs/header.svg)
+![Header view](https://raw.githubusercontent.com/begoon/hex8/main/docs/header.png)
 
 The look is Borland Turbo Vision: CGA colours, a framed editor window, grey menu bar and
 status line with red hotkeys, grey dialogs with drop shadows and green shadowed buttons.
 
-![Go to dialog](docs/goto.svg)
+![Go to dialog](https://raw.githubusercontent.com/begoon/hex8/main/docs/goto.png)
 
 ## File formats
 

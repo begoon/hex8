@@ -12,6 +12,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - README: how to install uv/uvx, and the MIT license.
+- README screenshots are current PNGs with absolute URLs, so they also show on PyPI.
 
 ## [0.2.0] - 2026-12-19
 
