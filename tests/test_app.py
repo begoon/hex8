@@ -1,0 +1,83 @@
+import os
+from pathlib import Path
+
+from hex8.app import Hex8, find, parse_search
+from hex8.rkfile import parse
+from hex8.views import Document
+
+FILES = Path(__file__).parent / "files"
+
+
+def make(name="TENNIS.RK", mode="Header") -> Hex8:
+    return Hex8(Document(parse(name, (FILES / name).read_bytes())), mode)
+
+
+async def test_views_and_navigation():
+    app = make()
+    async with app.run_test(size=(120, 40)) as pilot:
+        assert app.mode == "Header"
+        await pilot.press("enter")
+        assert app.mode == "Hex"
+        await pilot.press("enter")
+        assert app.mode == "Disasm"
+        await pilot.press("down", "down", "down")  # 4000 NOP, 4001 LXI, 4004 CALL, 4007 CALL
+        assert app.pos == 7
+        await pilot.press("right")  # CALL F803 is outside the file
+        assert "outside" in app.message
+        await pilot.press("g")
+        await pilot.press(*"4002", "enter")  # operand byte -> realign
+        assert app.pos == 2 and app.doc.boundary == 2
+        await pilot.press("backspace")
+        assert app.pos == 7
+        await pilot.press("c")
+        assert app.doc.cpu == "Z80"
+        await pilot.press("e")
+        assert app.doc.encoding == "ASCII"
+        await pilot.press("f8")
+        assert app.mode == "Header"
+        await pilot.press("f8")
+        assert app.mode == "Disasm"
+
+
+async def test_raw_mode_and_regions():
+    app = make(mode="Disasm")
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.press("asterisk", "down", "down", "asterisk")
+        assert app.doc.regions and app.doc.regions[0].start == 0
+        await pilot.press("u")
+        assert not app.doc.regions
+        await pilot.press("home", "r")
+        assert app.doc.raw and app.pos == 0
+        await pilot.press("end")
+        assert app.doc.zone(app.pos) == "footer"
+        await pilot.press("r")
+        assert not app.doc.raw
+
+
+async def test_find():
+    app = make(mode="Hex")
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.press("slash", *"CD 18 F8", "enter")
+        assert app.pos == 4
+        await pilot.press("n")
+        assert app.pos == 0x40
+        await pilot.press("m", "1")
+        assert app.mode == "Header"
+
+
+def test_search_patterns():
+    assert parse_search("cd ?? f8", "RK") == (b"\xcd\x00\xf8", [True, False, True])
+    assert parse_search("CD18F8", "RK")[0] == b"\xcd\x18\xf8"
+    assert parse_search('"ОЧКОВ"', "RK")[0] == bytes([0x6F, 0x7E, 0x6B, 0x6F, 0x77])
+    assert find(b"abcabc", b"bc", [True, True], 2) == 4
+    assert find(b"abcabc", b"bc", [True, True], 5) == 1
+
+
+async def test_snapshot(tmp_path):
+    for mode in ("Header", "Disasm"):
+        app = make(mode=mode)
+        async with app.run_test(size=(120, 36)) as pilot:
+            await pilot.pause()
+            app.save_screenshot(str(tmp_path / f"{mode}.svg"))
+            if os.environ.get("HEX8_SHOTS"):
+                app.save_screenshot(os.environ["HEX8_SHOTS"] + f"/{mode}.svg")

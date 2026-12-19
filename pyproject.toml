@@ -1,0 +1,41 @@
+[project]
+name = "hex8"
+version = "0.1.0"
+description = "Hiew-like console viewer for Radio-86RK files: header, text, hex and 8080/Z80/6502/6800 disassembly views"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Alexander Demin" }]
+requires-python = ">=3.11"
+dependencies = [
+    "textual>=1.0",
+]
+keywords = ["radio-86rk", "rk86", "hex", "viewer", "disassembler", "i8080", "z80", "6502", "6800", "tui"]
+classifiers = [
+    "Environment :: Console",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Disassemblers",
+    "Topic :: System :: Emulators",
+]
+
+[project.urls]
+Homepage = "https://github.com/begoon/hex8"
+
+[project.scripts]
+hex8 = "hex8.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.8",
+]
+
+[tool.ruff]
+line-length = 120
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
