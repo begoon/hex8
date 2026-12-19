@@ -7,6 +7,18 @@ a terminal companion to the [rk86-js](https://github.com/begoon/rk86-js) `/hex` 
 uvx hex8 TENNIS.RK
 ```
 
+`uvx` comes with [uv](https://docs.astral.sh/uv/), which fetches hex8 and its Python on first use.
+Install uv once if you don't have it:
+
+```sh
+curl -LsSf https://astral.sh/uv/install.sh | sh      # macOS, Linux
+brew install uv                                      # or with Homebrew
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"   # Windows
+```
+
+Or install hex8 as a regular command: `uv tool install hex8` (upgrade with `uv tool upgrade hex8`),
+or `pipx install hex8`.
+
 ![Disasm view](docs/disasm.svg)
 
 ## Views
@@ -108,3 +120,7 @@ just run FILE  # run from the checkout (or: uvx --from . hex8 FILE)
 The opcode tables in `src/hex8/tables` are copied from rk86-js `src/lib/hexview`.
 
 See [RELEASING.md](RELEASING.md) for releases and [CHANGELOG.md](CHANGELOG.md) for changes.
+
+## License
+
+[MIT](LICENSE) © 2026 Alexander Demin

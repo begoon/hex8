@@ -5,6 +5,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- README: how to install uv/uvx, and the MIT license.
+
 ## [0.2.0] - 2026-12-19
 
 ### Added
