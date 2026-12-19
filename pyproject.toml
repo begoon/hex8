@@ -39,3 +39,7 @@ line-length = 120
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+
+[tool.uv]
+# Rebuild `uvx --from .` / `uv run` installs whenever the sources change, not only pyproject.toml.
+cache-keys = [{ file = "pyproject.toml" }, { file = "src/**/*.py" }, { file = "src/**/*.json" }]

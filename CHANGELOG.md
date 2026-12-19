@@ -5,10 +5,16 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Per-file view state (view, CPU, encoding, raw mode, hex width, position, data regions) saved in
+  `~/.hex8.json` on exit and restored on open; `-n/--no-state` to skip it.
+
 ### Changed
 
+- `uvx --from .` and `uv run` rebuild when the sources change (uv `cache-keys`).
 - Esc quits from the main view (it still cancels a pending data-region mark first).
-- Goto (F5), follow, return and find put the cursor row in the middle of the screen.
+- Goto (F5), follow, return, find and the restored position put the cursor row in the middle of the screen.
 
 ## [0.1.0] - 2026-12-19
 

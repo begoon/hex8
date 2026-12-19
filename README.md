@@ -55,11 +55,19 @@ The checksum is the monitor's F82A algorithm.
 | F1, ? | help |
 | F10, q, Esc | quit (Esc cancels a pending mark first) |
 
+## Saved state
+
+On exit hex8 remembers, per file, the view, CPU, encoding, raw mode, hex width,
+cursor position and data regions in `~/.hex8.json` (`$HEX8_STATE` overrides the path),
+and restores them the next time the file is opened. Command line options win over
+the saved values; the position and regions are dropped if the file size changed.
+`-n/--no-state` neither restores nor saves.
+
 ## Command line
 
 ```
 hex8 FILE [-m header|text|hex|disasm] [-c 8080|z80|6502|6800] [-e rk|ascii]
-          [-f auto|rk|rks|bin] [-r] [-a ADDR] [-d] [-w WIDTH]
+          [-f auto|rk|rks|bin] [-r] [-a ADDR] [-n] [-d] [-w WIDTH]
 ```
 
 `-d/--dump` prints the chosen view to stdout instead of starting the TUI:
@@ -72,7 +80,7 @@ uvx hex8 -d -m disasm -c z80 GAME.RKR | less
 
 ```sh
 just test      # pytest (golden disassembly from rk86-js decode.ts)
-just run FILE  # run from the checkout
+just run FILE  # run from the checkout (or: uvx --from . hex8 FILE)
 just golden    # regenerate tests/golden from ../rk86-js with bun
 ```
 

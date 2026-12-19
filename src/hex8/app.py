@@ -251,7 +251,14 @@ class Hex8(App):
         Binding("escape", "escape", show=False),
     ]
 
-    def __init__(self, doc: Document, mode: str = "Header", address: int | None = None):
+    def __init__(
+        self,
+        doc: Document,
+        mode: str = "Header",
+        address: int | None = None,
+        offset: int | None = None,
+        last_mode: str | None = None,
+    ):
         super().__init__()
         self.doc = doc
         self.views: dict[str, View] = {
@@ -261,7 +268,7 @@ class Hex8(App):
             "Disasm": DisasmView(doc),
         }
         self.mode = mode
-        self.last_mode = "Hex" if mode == "Header" else mode
+        self.last_mode = last_mode if last_mode in CYCLE else ("Hex" if mode == "Header" else mode)
         self.pos = 0
         self.header_top = 0
         self.mark: int | None = None
@@ -270,6 +277,8 @@ class Hex8(App):
         self.search_mask: list[bool] = []
         self.message = ""
         self.start_address = address
+        self.start_offset = offset
+        self.ready = False  # set once mounted: only then is there a state worth saving
 
     @property
     def view(self) -> View:
@@ -285,10 +294,35 @@ class Hex8(App):
         yield KeyBar()
 
     def on_mount(self) -> None:
+        self.ready = True
         self.listing.focus()
         self.refresh_view()
+        self.call_after_refresh(self.place_start)
+
+    def place_start(self) -> None:
+        """Initial cursor (-a or saved), once the listing has its size so centering works."""
         if self.start_address is not None:
             self.jump(self.start_address, remember=False)
+        elif self.start_offset is not None:
+            pos = self.start_offset - (0 if self.doc.raw else self.doc.file.offset)
+            if 0 <= pos < len(self.doc.data):
+                self.align(pos)
+                self.set_pos(pos)
+                self.center()
+
+    def snapshot(self) -> dict:
+        """View state saved to ~/.hex8.json on exit."""
+        doc = self.doc
+        return {
+            "mode": self.mode,
+            "last_mode": self.last_mode,
+            "cpu": doc.cpu,
+            "encoding": doc.encoding,
+            "raw": doc.raw,
+            "hex_width": doc.hex_width,
+            "offset": self.pos + (0 if doc.raw else doc.file.offset),
+            "regions": [[r.start, r.end] for r in doc.regions],
+        }
 
     # ---- state -------------------------------------------------------------
 
