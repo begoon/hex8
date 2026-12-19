@@ -45,7 +45,8 @@ The checksum is the monitor's F82A algorithm.
 | key | action |
 |---|---|
 | Enter, Tab | cycle Text → Hex → Disasm |
-| F4, m | view menu |
+| F4 | next view: Header → Text → Hex → Disasm |
+| Shift+F4, m | view menu |
 | F8, i | header view (again: back) |
 | F2, c | CPU: 8080 → Z80 → 6502 → 6800 |
 | F3, e | encoding: RK ↔ ASCII |

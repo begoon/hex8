@@ -42,7 +42,8 @@ HELP = """\
 
 [b]Views[/b]
   Enter / Tab     cycle Text → Hex → Disasm
-  F4  m           choose view (Header, Text, Hex, Disasm)
+  F4              next view: Header → Text → Hex → Disasm
+  Shift+F4  m     choose the view from a menu
   F8  i           header / footer of the RK file (again: back)
 
 [b]Settings[/b]
@@ -175,11 +176,12 @@ class Hex8(App):
         Binding("f1,question_mark", "help", show=False),
         Binding("f2,c", "cpu", show=False),
         Binding("f3,e", "encoding", show=False),
-        Binding("f4,m", "mode_menu", show=False),
+        Binding("f4", "next_mode", show=False),
+        Binding("shift+f4,f16,m", "mode_menu", show=False),
         Binding("f5,g", "goto", show=False),
         Binding("f6,r", "raw", show=False),
         Binding("f7,slash", "find", show=False),
-        Binding("shift+f7,n", "find_next", show=False),
+        Binding("shift+f7,f19,n", "find_next", show=False),
         Binding("f8,i", "header", show=False),
         Binding("f9,w", "width", show=False),
         Binding("f10,q", "quit", show=False),
@@ -422,6 +424,10 @@ class Hex8(App):
         elif self.view.row_count():
             row = self.view.row_of(self.pos)
             self.listing.scroll_to(y=max(0, row - self.listing.size.height // 3), animate=False, immediate=True)
+
+    def action_next_mode(self) -> None:
+        if not self.modal_open():
+            self.set_mode(MODES[(MODES.index(self.mode) + 1) % len(MODES)])
 
     def action_cycle(self) -> None:
         if self.modal_open():

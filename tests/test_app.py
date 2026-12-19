@@ -85,6 +85,14 @@ async def test_find():
         assert app.pos == 0x40
         await pilot.press("m", "1")
         assert app.mode == "Header"
+        await pilot.press("f4")
+        assert app.mode == "Text"
+        await pilot.press("f4", "f4", "f4")
+        assert app.mode == "Header"
+        await pilot.press("shift+f4")
+        assert type(app.screen).__name__ == "ModeMenu"
+        await pilot.press("4")
+        assert app.mode == "Disasm"
 
 
 def test_search_patterns():

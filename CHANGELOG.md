@@ -12,6 +12,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- F4 cycles through all views (Header → Text → Hex → Disasm); Shift+F4 (or `m`) opens the view menu.
 - Borland Turbo Vision look: CGA palette, framed editor window, grey menu bar and status line
   with red hotkeys, grey dialogs with drop shadows, green shadowed buttons (OK / Cancel), a popup
   view menu and a cyan help window.
