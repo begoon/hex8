@@ -117,4 +117,4 @@ def operand_preview(
             pos += length
         return "code", "; " + ", ".join(instructions)
     chunk = data[pos : min(pos + 16, end)]
-    return "data", "; " + " ".join(hex2(b) for b in chunk) + " - " + "".join(character(b, encoding) for b in chunk)
+    return "data", "; " + " ".join(hex2(b) for b in chunk) + " | " + "".join(character(b, encoding) for b in chunk)

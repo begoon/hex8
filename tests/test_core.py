@@ -25,6 +25,8 @@ def test_decode_matches_rk86_js(cpu):
         kind, preview = operand_preview(cpu, data, base, "RK", tokens)
         if (cpu == "Z80" and kind == "system") or kind == "imm":
             preview = ""  # hex8 extras: monitor comments for Z80 too, imm8 comments
+        if kind == "data":
+            preview = preview.replace(" | ", " - ", 1)  # hex8 separates dump and chars with "|"
         lines.append(
             f"{base + pos:04X} {length} {''.join(t.text for t in tokens)}" + (f" {preview}" if preview else "")
         )

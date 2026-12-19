@@ -15,6 +15,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Data hints in Disasm comments separate the dump from the characters with `|` instead of `-`.
 - Only explicit jumps (goto, follow, return) force an instruction to start mid-code; switching
   to Disasm, changing CPU or raw mode, restoring the saved position and find no longer split
   instructions (e.g. `CD 18 F8` shown as `DB CD`, `NOP?`, `RM`), and a new jump clears the old forced start.
