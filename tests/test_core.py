@@ -23,14 +23,33 @@ def test_decode_matches_rk86_js(cpu):
     while pos < len(data):
         length, tokens = decode(cpu, data, pos, base + pos)
         kind, preview = operand_preview(cpu, data, base, "RK", tokens)
-        if cpu == "Z80" and kind == "system":
-            preview = ""  # hex8 adds monitor comments to Z80 too; rk86-js only to 8080
+        if (cpu == "Z80" and kind == "system") or kind == "imm":
+            preview = ""  # hex8 extras: monitor comments for Z80 too, imm8 comments
         lines.append(
             f"{base + pos:04X} {length} {''.join(t.text for t in tokens)}" + (f" {preview}" if preview else "")
         )
         pos += length
     expected = (HERE / "golden" / f"{cpu}.txt").read_text(encoding="utf-8").splitlines()
     assert lines == expected
+
+
+@pytest.mark.parametrize(
+    "cpu, code, expected",
+    [
+        ("8080", b"\x3e\x30", "; 30 (48) 0"),  # MVI A, 30
+        ("8080", b"\xfe\x0d", "; 0D (13)"),  # CPI 0D: not printable, no char
+        ("8080", b"\x3e\x61", "; 61 (97) А"),  # RK encoding: 61 is Cyrillic А
+        ("8080", b"\xd3\x30", ""),  # OUT 30: a port
+        ("Z80", b"\x3e\x41", "; 41 (65) A"),  # LD A,41
+        ("Z80", b"\xdb\x41", ""),  # IN A,(41)
+        ("6502", b"\xa9\x20", "; 20 (32)  "),  # LDA #20
+        ("6502", b"\xa5\x20", ""),  # LDA 20: zero page
+        ("6800", b"\x86\x7f", "; 7F (127) Ъ"),  # LDAA #7F
+    ],
+)
+def test_immediate_comment(cpu, code, expected):
+    _, tokens = decode(cpu, code, 0, 0)
+    assert operand_preview(cpu, code, 0, "RK", tokens)[1] == expected
 
 
 def test_check_sum():

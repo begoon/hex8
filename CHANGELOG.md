@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Disasm comments for 8-bit immediates: `MVI A, 30  ; 30 (48) 0` (hex, decimal, character in the
+  current encoding; ports and 6502 zero-page addresses are left alone).
 - Per-file view state (view, CPU, encoding, raw mode, hex width, position, data regions) saved in
   `~/.hex8.json` on exit and restored on open; `-n/--no-state` to skip it.
 

@@ -72,15 +72,36 @@ def branch_target(tokens: list[Token]) -> int | None:
     return None
 
 
+def immediate8(cpu: str, tokens: list[Token]) -> int | None:
+    """Value of an 8-bit immediate operand (MVI A, 30 / LD A,30 / LDA #30), not a port or zero-page address."""
+    for i, t in enumerate(tokens):
+        if t.operand_bytes != 1:
+            continue
+        before = "".join(x.text for x in tokens[:i])
+        if cpu in ("6502", "6800"):
+            immediate = before.endswith("#")
+        elif cpu == "8080":
+            immediate = not before.startswith(("IN ", "OUT "))
+        else:  # Z80: IN A,(n) / OUT (n),A are ports
+            immediate = not before.endswith("(")
+        return int(t.text, 16) if immediate else None
+    return None
+
+
 def operand_preview(
     cpu: str, data: bytes, base: int, encoding: str, tokens: list[Token], end: int | None = None
 ) -> tuple[str, str]:
-    """Returns (kind, text): kind is "system", "code", "data" or ""."""
+    """Returns (kind, text): kind is "system", "code", "data", "imm" or ""."""
     if end is None:
         end = len(data)
     target = next((t.target for t in tokens if t.operand_bytes == 2), None)
     if target is None:
-        return "", ""
+        value = immediate8(cpu, tokens)
+        if value is None:
+            return "", ""
+        ch = character(value, encoding)
+        printable = 32 <= value < 127 or (encoding == "RK" and value == 127)
+        return "imm", f"; {hex2(value)} ({value})" + (f" {ch}" if printable else "")
     branch = is_branch(tokens)
     comment = branch and monitor_comment(cpu, target)
     if comment:
