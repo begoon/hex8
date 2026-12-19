@@ -76,6 +76,20 @@ async def test_escape():
         assert not app.is_running
 
 
+async def test_goto_from_header_centers():
+    app = make(mode="Header")
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.press("g", *"\b" * 4, *"4400", "enter")
+        await pilot.pause()
+        listing = app.listing
+        assert app.mode == "Hex" and app.pos == 0x400
+        assert app.view.row_of(app.pos) - listing.scroll_offset.y == listing.size.height // 2
+        await pilot.press("f8", "f8")  # to Header and back keeps the cursor in view, centered
+        await pilot.pause()
+        assert app.mode == "Hex"
+        assert app.view.row_of(app.pos) - listing.scroll_offset.y == listing.size.height // 2
+
+
 async def test_find():
     app = make(mode="Hex")
     async with app.run_test(size=(120, 40)) as pilot:

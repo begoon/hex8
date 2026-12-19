@@ -334,7 +334,15 @@ class Hex8(App):
         self.center()
 
     def center(self) -> None:
-        """Scroll so the cursor row is in the middle of the screen (after goto, follow, find, return)."""
+        """Scroll so the cursor row is in the middle of the screen (after goto, follow, find, return).
+
+        Done again after the next refresh: when the view has just changed (e.g. from Header),
+        the new virtual size is not applied yet and the scroll would be clamped to the old one.
+        """
+        self._center()
+        self.call_after_refresh(self._center)
+
+    def _center(self) -> None:
         view = self.view
         if view.follows_cursor and view.row_count():
             listing = self.listing
@@ -420,10 +428,11 @@ class Hex8(App):
             self.align(self.pos)
         self.refresh_view()
         if mode == "Header":
-            self.listing.scroll_to(y=self.header_top, animate=False, immediate=True)
-        elif self.view.row_count():
-            row = self.view.row_of(self.pos)
-            self.listing.scroll_to(y=max(0, row - self.listing.size.height // 3), animate=False, immediate=True)
+            top = self.header_top
+            self.listing.scroll_to(y=top, animate=False, immediate=True)
+            self.call_after_refresh(lambda: self.listing.scroll_to(y=top, animate=False, immediate=True))
+        else:
+            self.center()
 
     def action_next_mode(self) -> None:
         if not self.modal_open():
