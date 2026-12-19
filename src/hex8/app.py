@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import ClassVar
 
+from rich.markup import escape
 from rich.text import Text
 from textual.app import App, ComposeResult
 from textual.binding import Binding, BindingType
@@ -309,7 +310,7 @@ class Hex8(App):
             t.append(f" {self.message} ", P.ERROR)
         self.query_one("#status", StatusBar).update(t)
         listing = self.listing
-        listing.border_title = f" {f.name} "
+        listing.border_title = rf"\[ {escape(f.name)} ]"
         listing.border_subtitle = self.frame_status()
 
     def frame_status(self) -> str:
@@ -321,7 +322,7 @@ class Hex8(App):
             layout = f"[bold {P.LIGHT_RED}]Raw[/]"
         else:
             layout = "Parsed"
-        return f" mode: {self.mode.lower()} ═ cpu: {doc.cpu.lower()} ═ encoding: {doc.encoding} ═ {layout} "
+        return rf"\[ mode: {self.mode.lower()} ═ cpu: {doc.cpu.lower()} ═ encoding: {doc.encoding} ═ {layout} ]"
 
     def say(self, message: str) -> None:
         self.message = message
