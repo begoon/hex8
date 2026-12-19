@@ -61,7 +61,7 @@ The checksum is the monitor's F82A algorithm.
 | `*` … `*` | mark a data region (Disasm); `u` removes it, Esc cancels |
 | a | edit (Hex, Disasm): overwrite up to 16 bytes at the cursor, hex or `"text"` |
 | A | undo the last edit, after confirmation |
-| F9 | save, after confirmation; a checksum that was valid stays valid |
+| F9 | save, after confirmation, with an "Update checksum" box (on in Parsed, off in Raw) |
 | F1, ? | help |
 | F10, q, Esc | quit (Esc cancels a pending mark first) |
 
@@ -72,9 +72,10 @@ the whole instruction in Disasm). Up to 16 bytes, typed as hex (`CD 18 F8`, `CD1
 the current encoding, overwrite the file at the cursor; Disasm decodes again at once. In raw mode the
 header and footer can be edited too, and a new start/end takes effect immediately.
 
-The frame shows `[ Saved ]` or `[ Modified ]`. `A` undoes edits one at a time. F9 writes the file
-after confirmation; if its RK checksum was valid when opened, the stored checksum is updated to match
-the new payload. Quitting with unsaved changes asks first. `#!rk86` hex text files are read-only.
+The frame shows `[ Saved ]` or `[ Modified ]`. `A` undoes edits one at a time. F9 asks before writing the file.
+The dialog shows whether the stored checksum still matches the payload and has an "Update checksum"
+check box (`u` toggles it): on by default in the Parsed view, so the tape image stays loadable, and off
+in the Raw view, where the bytes are written exactly as edited. Quitting with unsaved changes asks first. `#!rk86` hex text files are read-only.
 
 ## Saved state
 

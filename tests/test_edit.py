@@ -51,7 +51,8 @@ async def test_hex_edit_undo_save(tennis):
         await type_bytes(pilot, '"HI"')
         await pilot.press("f9")
         await pilot.pause()
-        assert type(app.screen).__name__ == "Confirm"
+        assert type(app.screen).__name__ == "SaveDialog"
+        assert app.screen.update_checksum()  # Parsed view: "Update checksum" is on
         await pilot.press("y")
         await pilot.pause()
         assert not app.doc.modified and "Saved" in app.frame_status()
@@ -114,3 +115,45 @@ def test_parse_bytes():
     assert parse_bytes(" ".join(["00"] * 17), "RK").startswith("at most 16")
     assert parse_bytes("123", "RK").startswith("odd number")
     assert parse_bytes("", "RK") == "nothing to write"
+
+
+async def test_save_in_raw_mode_keeps_checksum_unless_checked(tennis):
+    stored = parse(tennis.name, tennis.read_bytes()).footer.stored
+    app = make(tennis, "Hex")
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.press("r", "g", *"\b" * 4, *"0004", "enter")  # raw: first payload byte
+        await type_bytes(pilot, "FF")
+        await pilot.press("f9")
+        await pilot.pause()
+        assert not app.screen.update_checksum()  # Raw view: off
+        await pilot.press("y")
+        await pilot.pause()
+    f = parse(tennis.name, tennis.read_bytes())
+    assert f.payload[0] == 0xFF and f.footer.stored == stored and not f.checksum_ok
+
+    app = make(tennis, "Hex")
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.press("r", "g", *"\b" * 4, *"0005", "enter")
+        await type_bytes(pilot, "EE")
+        await pilot.press("f9")
+        await pilot.pause()
+        await pilot.press("u")  # tick "Update checksum"
+        assert app.screen.update_checksum()
+        await pilot.press("y")
+        await pilot.pause()
+    assert parse(tennis.name, tennis.read_bytes()).checksum_ok
+
+
+async def test_save_cancel_and_no_checksum_box_for_bin(tmp_path, monkeypatch):
+    monkeypatch.setenv("HEX8_STATE", str(tmp_path / "state.json"))
+    path = tmp_path / "x.bin"
+    path.write_bytes(bytes(8))
+    app = make(path, "Hex")
+    async with app.run_test(size=(120, 40)) as pilot:
+        await type_bytes(pilot, "C3")
+        await pilot.press("f9")
+        await pilot.pause()
+        assert not app.screen.query("TVCheckBox")  # no stored checksum: no box
+        await pilot.press("escape")
+        await pilot.pause()
+        assert app.doc.modified and path.read_bytes() == bytes(8)

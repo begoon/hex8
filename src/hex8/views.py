@@ -48,7 +48,6 @@ class Document:
         self.file = file
         self.saved = file.image  # bytes as on disk (after the last save)
         self.undo: list[tuple[int, bytes]] = []  # (file offset, bytes before the edit)
-        self.checksum_was_ok = file.checksum_ok is not False
         self.cpu = cpu
         self.encoding = encoding
         self.raw = raw
@@ -93,9 +92,9 @@ class Document:
         f = self.file
         self.file = from_image(f.name, image, f.requested, f.metadata, f.source)
 
-    def image_to_save(self) -> bytes:
-        """What F9 writes: the checksum is kept valid if it was valid when the file was opened."""
-        return with_checksum(self.file) if self.checksum_was_ok else self.file.image
+    def image_to_save(self, update_checksum: bool) -> bytes:
+        """What F9 writes; with update_checksum the stored checksum is set to match the payload."""
+        return with_checksum(self.file) if update_checksum else self.file.image
 
     def mark_saved(self, image: bytes) -> None:
         self.reparse(image)

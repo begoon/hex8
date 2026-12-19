@@ -10,7 +10,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Editing in Hex and Disasm: `a` overwrites up to 16 bytes (hex or `"text"`) at the cursor in a
   dialog with OK / Cancel; Disasm decodes again; raw-mode header edits move the load address.
   `A` undoes edits one by one, F9 saves (both confirmed), the frame shows `Saved` / `Modified`,
-  saving keeps a valid RK checksum valid, and quitting with unsaved changes asks first.
+  the save dialog has an "Update checksum" check box (on in Parsed, off in Raw), and quitting with unsaved changes asks first.
 - Enter in Disasm goes to the 16-bit operand address of the cursor row (jump/call target or data
   address); Backspace walks back through the jump history. Tab cycles the views.
 - Disasm shows the direction of jumps and calls with 16-bit targets: `JMP 4123 ↓`, `JNZ 400B ↑`, `↺` to itself.

@@ -18,7 +18,7 @@ from textual.widgets import Static
 from . import __version__
 from . import palette as P
 from .decode import CPUS, ENCODINGS, encode_text, hex2, hex4
-from .dialogs import Confirm, Help, ModeMenu, Prompt
+from .dialogs import Confirm, Help, ModeMenu, Prompt, SaveDialog
 from .listing import Region
 from .views import CURSOR, DisasmView, Document, HeaderView, HexView, TextView, View
 
@@ -67,7 +67,7 @@ HELP = """\
 [b]Editing[/b] (Hex, Disasm)
   a               overwrite up to 16 bytes at the cursor: hex (CD 18 F8) or "text"
   A               undo the last edit (asks first)
-  F9              save the file (asks first; keeps a valid RK checksum valid)
+  F9              save (asks first; "Update checksum" is on in Parsed, off in Raw)
 
 [b]Data regions[/b] (Disasm)
   *               mark start, then * again at end: show the range as DB rows
@@ -724,16 +724,18 @@ class Hex8(App):
         if not doc.modified:
             self.say("no changes to save")
             return
-        image = doc.image_to_save()
-        changed = sum(a != b for a, b in zip(image, doc.saved, strict=False)) + abs(len(image) - len(doc.saved))
-        lines = [f"Save {self.path.name}?", f"{changed} byte(s) differ from the file on disk."]
+        changed = sum(a != b for a, b in zip(f.image, doc.saved, strict=False)) + abs(len(f.image) - len(doc.saved))
+        lines = [f"Save {self.path.name}?", f"{changed} byte(s) edited."]
         footer = f.footer
-        if doc.checksum_was_ok and footer is not None and footer.stored is not None and footer.stored != f.checksum:
-            lines.append(f"Checksum {hex4(footer.stored)} will be updated to {hex4(f.checksum)}.")
+        has_checksum = footer is not None and footer.stored is not None
+        if has_checksum:
+            state = "matches" if footer.stored == f.checksum else "does not match"
+            lines.append(f"Stored checksum {hex4(footer.stored)} {state} the payload ({hex4(f.checksum)}).")
 
-        def answered(yes: bool | None) -> None:
-            if not yes:
+        def answered(update_checksum: bool | None) -> None:
+            if update_checksum is None:
                 return
+            image = doc.image_to_save(update_checksum)
             try:
                 self.path.write_bytes(image)
             except OSError as e:
@@ -741,9 +743,10 @@ class Hex8(App):
                 return
             doc.mark_saved(image)
             self.refresh_view()
-            self.say(f"saved {self.path.name}")
+            self.say(f"saved {self.path.name}" + (" with an updated checksum" if update_checksum else ""))
 
-        self.push_screen(Confirm("Save", "\n".join(lines)), answered)
+        # Parsed view: keep the tape image valid. Raw view: the bytes are written exactly as edited.
+        self.push_screen(SaveDialog("\n".join(lines), (not doc.raw) if has_checksum else None), answered)
 
     def action_request_quit(self) -> None:
         if self.modal_open():

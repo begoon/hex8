@@ -262,3 +262,94 @@ class Confirm(Dialog):
 
     def action_cancel(self) -> None:
         self.dismiss(False)
+
+
+class TVCheckBox(Widget, can_focus=True):
+    """` [X] Update checksum`: Space/Enter or a click toggles, the hotkey letter is yellow."""
+
+    DEFAULT_CSS = "TVCheckBox { width: auto; height: 1; background: #AAAAAA; }"
+    BINDINGS: ClassVar[list[BindingType]] = [Binding("space,enter", "toggle", show=False)]
+
+    def __init__(self, label: str, hotkey: str, value: bool, *, id: str | None = None):
+        super().__init__(id=id)
+        self.label, self.hotkey, self.value = label, hotkey.lower(), value
+
+    def get_content_width(self, container, viewport) -> int:
+        return len(self.label) + 5
+
+    def get_content_height(self, container, viewport, width) -> int:
+        return 1
+
+    def render(self) -> Text:
+        style = f"bold {P.WHITE}" if self.has_focus else P.BLACK
+        t = Text(no_wrap=True)
+        t.append(" [X] " if self.value else " [ ] ", style)
+        index = self.label.lower().find(self.hotkey)
+        for i, ch in enumerate(self.label):
+            t.append(ch, f"bold {P.YELLOW}" if i == index else style)
+        return t
+
+    def on_focus(self) -> None:
+        self.refresh()
+
+    def on_blur(self) -> None:
+        self.refresh()
+
+    def on_click(self) -> None:
+        self.action_toggle()
+
+    def action_toggle(self) -> None:
+        self.value = not self.value
+        self.refresh()
+
+
+class SaveDialog(Dialog):
+    """Save confirmation with an "Update checksum" check box. Dismisses with None or the box state."""
+
+    DEFAULT_CSS = """
+    SaveDialog .message { height: auto; width: 100%; text-align: center; }
+    SaveDialog .checks { height: 1; width: 100%; align-horizontal: center; margin-top: 1; }
+    """
+    BINDINGS: ClassVar[list[BindingType]] = [
+        Binding("escape,n", "cancel", show=False),
+        Binding("y", "save", show=False),
+        Binding("u", "toggle", show=False),
+    ]
+
+    def __init__(self, message: str, checksum: bool | None):
+        """checksum: initial state of the box, or None when the file has no stored checksum."""
+        super().__init__()
+        self.box_title, self.message, self.checksum = "Save", message, checksum
+        width = max(48, max(len(line) for line in message.splitlines()) + 8)
+        self.box_size = (width, message.count("\n") + 7 + (2 if checksum is not None else 0))
+
+    def body(self) -> ComposeResult:
+        yield Static(self.message, classes="message")
+        if self.checksum is not None:
+            with Horizontal(classes="checks"):
+                yield TVCheckBox("Update checksum", "u", self.checksum, id="checksum")
+        with Horizontal(classes="buttons"):
+            yield TVButton("Yes", "y", id="yes", default=True)
+            yield TVButton("No", "n", id="no")
+
+    def on_mount(self) -> None:
+        super().on_mount()
+        self.query_one("#yes", TVButton).focus()
+
+    def update_checksum(self) -> bool:
+        boxes = self.query(TVCheckBox)
+        return bool(boxes) and boxes.first().value
+
+    def on_tvbutton_pressed(self, event: TVButton.Pressed) -> None:
+        if event.button.id == "yes":
+            self.action_save()
+        else:
+            self.dismiss(None)
+
+    def action_save(self) -> None:
+        self.dismiss(self.update_checksum())
+
+    def action_toggle(self) -> None:
+        boxes = self.query(TVCheckBox)
+        if boxes:
+            boxes.first().action_toggle()
