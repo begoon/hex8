@@ -44,7 +44,8 @@ The checksum is the monitor's F82A algorithm.
 
 | key | action |
 |---|---|
-| Enter, Tab | cycle Text → Hex → Disasm |
+| Tab | cycle Text → Hex → Disasm |
+| Enter | Disasm: go to the 16-bit operand address (`CALL 40E0`, `LXI H, 45EE`); elsewhere like Tab |
 | F4 | next view: Header → Text → Hex → Disasm |
 | Shift+F4, m | view menu |
 | F8, i | header view (again: back) |
@@ -54,7 +55,7 @@ The checksum is the monitor's F82A algorithm.
 | F9, w | hex bytes per row |
 | F5, g | go to address (hex, or `entry`/`start`/`end`) |
 | → | follow the jump/call/operand target (Disasm); move by byte (Hex) |
-| ←, Backspace | return |
+| ←, Backspace | return, step by step through the jump history |
 | F7, / | find hex bytes (`CD 18 F8`, `??` = any byte) or `"text"` |
 | Shift+F7, n | find next |
 | `*` … `*` | mark a data region (Disasm); `u` removes it, Esc cancels |

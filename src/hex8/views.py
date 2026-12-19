@@ -249,6 +249,13 @@ class DisasmView(View):
         r = self.row_of(pos)
         return bool(self.starts) and self.starts[r] == pos
 
+    def target16(self, row: int) -> int | None:
+        """The 16-bit operand of a row (jump/call target or data address such as LXI H, 45EE)."""
+        r = self.rows[row]
+        if r.region:
+            return None
+        return next((t.target for t in r.tokens if t.operand_bytes == 2), None)
+
     def target(self, row: int) -> int | None:
         r = self.rows[row]
         return None if r.region else branch_target(r.tokens)

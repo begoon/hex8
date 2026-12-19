@@ -41,7 +41,8 @@ HELP = """\
 [b]hex8[/b] {version} — Radio-86RK file viewer
 
 [b]Views[/b]
-  Enter / Tab     cycle Text → Hex → Disasm
+  Tab             cycle Text → Hex → Disasm
+  Enter           Disasm: go to the 16-bit operand address; elsewhere: like Tab
   F4              next view: Header → Text → Hex → Disasm
   Shift+F4  m     choose the view from a menu
   F8  i           header / footer of the RK file (again: back)
@@ -57,7 +58,7 @@ HELP = """\
   Home End        start / end
   F5  g           go to address (hex; file offset in raw mode), or "entry"
   →               follow jump/call/operand target (Disasm, Text)
-  ← Backspace     return from a follow or goto
+  ← Backspace     return from a follow or goto (any number of steps back)
   F7  /           find hex bytes (CD 18 F8, ?? = any) or "text"
   Shift+F7  n     find next
 
@@ -103,7 +104,8 @@ class Listing(ScrollView, can_focus=True):
         Binding("end", "edge(1)", show=False),
         Binding("ctrl+home", "edge(0)", show=False),
         Binding("ctrl+end", "edge(1)", show=False),
-        Binding("enter,tab", "app.cycle", show=False),
+        Binding("tab", "app.cycle", show=False),
+        Binding("enter", "app.enter", show=False),
     ]
 
     @property
@@ -409,6 +411,20 @@ class Hex8(App):
             self.set_pos(self.pos - 1)
         else:
             self.action_back()
+
+    def action_enter(self) -> None:
+        """Disasm: go to the 16-bit operand of the cursor row (Backspace returns). Other views: cycle."""
+        view = self.view
+        if not isinstance(view, DisasmView):
+            self.action_cycle()
+            return
+        if not view.row_count():
+            return
+        target = view.target16(view.row_of(self.pos))
+        if target is None:
+            self.say("no 16-bit operand on this line (Tab cycles the views)")
+        else:
+            self.jump(target)
 
     def right(self) -> None:
         view = self.view

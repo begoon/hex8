@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Enter in Disasm goes to the 16-bit operand address of the cursor row (jump/call target or data
+  address); Backspace walks back through the jump history. Tab cycles the views.
 - Disasm shows the direction of jumps and calls with 16-bit targets: `JMP 4123 ↓`, `JNZ 400B ↑`, `↺` to itself.
 - Disasm comments for 8-bit immediates: `MVI A, 30  ; 30 (48) 0` (hex, decimal, character in the
   current encoding; ports and 6502 zero-page addresses are left alone).

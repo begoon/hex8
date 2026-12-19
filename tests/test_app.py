@@ -18,7 +18,7 @@ async def test_views_and_navigation():
         assert app.mode == "Header"
         await pilot.press("enter")
         assert app.mode == "Hex"
-        await pilot.press("enter")
+        await pilot.press("tab")
         assert app.mode == "Disasm"
         await pilot.press("down", "down", "down")  # 4000 NOP, 4001 LXI, 4004 CALL, 4007 CALL
         assert app.pos == 7
@@ -106,6 +106,29 @@ async def test_view_switch_does_not_split_instructions():
         assert app.doc.boundary == 5
         await pilot.press("g", *"\b" * 4, *"4010", "enter")  # and the next jump clears it
         assert app.doc.boundary == 0
+
+
+async def test_enter_follows_imm16_with_history():
+    app = make(mode="Disasm")
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.press("down")  # 4001 LXI H, 45EE
+        await pilot.press("enter")
+        assert app.mode == "Disasm" and app.doc.address(app.pos) == 0x45EE
+        await pilot.press("g", *"\b" * 4, *"40C8", "enter")  # CALL 40E0
+        await pilot.press("enter")
+        assert app.doc.address(app.pos) == 0x40E0
+        await pilot.press("down", "enter")  # 40E3 MOV A, M: no 16-bit operand, stays and says why
+        assert "no 16-bit operand" in app.message
+        await pilot.press("backspace")
+        assert app.doc.address(app.pos) == 0x40C8
+        await pilot.press("backspace")
+        assert app.doc.address(app.pos) == 0x45EE
+        await pilot.press("backspace")
+        assert app.doc.address(app.pos) == 0x4001
+        await pilot.press("backspace")
+        assert "no return address" in app.message
+        await pilot.press("tab")
+        assert app.mode == "Text"
 
 
 async def test_find():
