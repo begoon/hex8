@@ -103,7 +103,6 @@ uvx hex8 -d -m disasm -c z80 GAME.RKR | less
 ```sh
 just test      # pytest (golden disassembly from rk86-js decode.ts)
 just run FILE  # run from the checkout (or: uvx --from . hex8 FILE)
-just golden    # regenerate tests/golden from ../rk86-js with bun
 ```
 
 The opcode tables in `src/hex8/tables` are copied from rk86-js `src/lib/hexview`.
