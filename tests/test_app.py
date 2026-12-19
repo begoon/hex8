@@ -49,16 +49,16 @@ async def test_raw_mode_and_regions():
         assert not app.doc.regions
         await pilot.press("home", "r")
         assert app.doc.raw and app.pos == 0
-        assert app.frame_status() == f" Disasm ═ 8080 ═ RK ═ [bold {P.LIGHT_RED}]Raw[/] "
+        assert app.frame_status() == f" mode: disasm ═ cpu: 8080 ═ encoding: RK ═ [bold {P.LIGHT_RED}]Raw[/] "
         await pilot.press("end")
         assert app.doc.zone(app.pos) == "footer"
         await pilot.press("r")
         assert not app.doc.raw
         await pilot.press("c", "e")
-        assert app.frame_status() == " Disasm ═ Z80 ═ ASCII ═ Parsed "
+        assert app.frame_status() == " mode: disasm ═ cpu: z80 ═ encoding: ASCII ═ Parsed "
     app = Hex8(Document(parse("t.bin", bytes(4))), "Hex")
     async with app.run_test(size=(120, 40)):
-        assert app.frame_status() == " Hex ═ 8080 ═ RK ═ Binary "
+        assert app.frame_status() == " mode: hex ═ cpu: 8080 ═ encoding: RK ═ Binary "
 
 
 async def test_goto_centers():

@@ -313,7 +313,7 @@ class Hex8(App):
         listing.border_subtitle = self.frame_status()
 
     def frame_status(self) -> str:
-        """Bottom-right of the window frame: view ═ CPU ═ encoding ═ Raw/Parsed."""
+        """Bottom-right of the window frame: mode: hex ═ cpu: z80 ═ encoding: RK ═ Raw/Parsed."""
         doc = self.doc
         if doc.file.format == "bin":
             layout = "Binary"  # nothing to parse: the file is the payload
@@ -321,7 +321,7 @@ class Hex8(App):
             layout = f"[bold {P.LIGHT_RED}]Raw[/]"
         else:
             layout = "Parsed"
-        return f" {self.mode} ═ {doc.cpu} ═ {doc.encoding} ═ {layout} "
+        return f" mode: {self.mode.lower()} ═ cpu: {doc.cpu.lower()} ═ encoding: {doc.encoding} ═ {layout} "
 
     def say(self, message: str) -> None:
         self.message = message
