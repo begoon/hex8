@@ -7,6 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Disasm shows the direction of jumps and calls with 16-bit targets: `JMP 4123 ↓`, `JNZ 400B ↑`, `↺` to itself.
 - Disasm comments for 8-bit immediates: `MVI A, 30  ; 30 (48) 0` (hex, decimal, character in the
   current encoding; ports and 6502 zero-page addresses are left alone).
 - Per-file view state (view, CPU, encoding, raw mode, hex width, position, data regions) saved in

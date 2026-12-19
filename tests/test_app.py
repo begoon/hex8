@@ -143,3 +143,18 @@ async def test_snapshot(tmp_path):
             app.save_screenshot(str(tmp_path / f"{mode}.svg"))
             if os.environ.get("HEX8_SHOTS"):
                 app.save_screenshot(os.environ["HEX8_SHOTS"] + f"/{mode}.svg")
+
+
+def test_jump_arrows():
+    from hex8.views import DisasmView
+
+    # 3000: JMP 3000 (self), 3003: JZ 3000 (back), 3006: CALL 3010 (forward), 3009: LXI H, 3000 (not a branch)
+    code = bytes([0xC3, 0x00, 0x30, 0xCA, 0x00, 0x30, 0xCD, 0x10, 0x30, 0x21, 0x00, 0x30])
+    f = parse("t.rk", bytes([0x30, 0x00, 0x30, len(code) - 1]) + code)
+    for raw in (False, True):
+        view = DisasmView(Document(f, raw=raw))
+        view.rebuild(80)
+        lines = [line for line in view.plain() if "30" in line[:4] or raw]
+        text = "\n".join(lines)
+        assert "JMP   3000 ↺" in text and "JZ    3000 ↑" in text and "CALL  3010 ↓" in text
+        assert "LXI   H, 3000 ↑" not in text and "LXI   H, 3000 ↓" not in text

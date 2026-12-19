@@ -11,9 +11,10 @@ from bisect import bisect_right
 from rich.text import Text
 
 from .decode import character, decode, hex2, hex4
-from .listing import Region, Row, branch_target, code_rows, operand_preview
+from .listing import Region, Row, branch_target, code_rows, is_branch, operand_preview
 from .palette import (
     ADDR,
+    ARROW,
     BAD,
     BYTES,
     CHARS,
@@ -63,6 +64,10 @@ class Document:
     def address(self, pos: int) -> int:
         return self.base + pos
 
+    def load_address(self, pos: int) -> int:
+        """Load address of a buffer offset, also in raw mode (where the shown address is a file offset)."""
+        return (self.file.start + pos - (self.file.offset if self.raw else 0)) & 0xFFFF
+
     def pos_of_address(self, address: int) -> int | None:
         pos = address - self.base
         return pos if 0 <= pos < len(self.data) else None
@@ -82,6 +87,11 @@ class Document:
 
     def char(self, b: int) -> str:
         return character(b, self.encoding)
+
+
+def jump_arrow(here: int, target: int) -> str:
+    """Hiew-style direction of a jump or call: ↑ backward, ↓ forward, ↺ to itself."""
+    return "↑" if target < here else "↓" if target > here else "↺"
 
 
 class View:
@@ -265,8 +275,11 @@ class DisasmView(View):
             else:
                 t.append(mnemonic.ljust(6) if rest or len(r.tokens) > 1 else mnemonic, UNDOC if undoc else MNEMONIC)
                 t.append(rest, OPERAND)
+                branch = is_branch(r.tokens)
                 for tok in r.tokens[1:]:
                     t.append(tok.text, TARGET if tok.target is not None else OPERAND)
+                    if branch and tok.operand_bytes == 2 and tok.target is not None:
+                        t.append(" " + jump_arrow(doc.load_address(r.pos), tok.target), ARROW)
                 kind, preview = operand_preview(doc.cpu, data, doc.base, doc.encoding, r.tokens)
                 if preview:
                     t.pad_right(max(0, 48 - t.cell_len))

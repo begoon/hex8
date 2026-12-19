@@ -27,6 +27,7 @@ DIM = LIGHT_BLUE  # non-printable characters
 MNEMONIC = f"bold {WHITE}"
 OPERAND = YELLOW
 TARGET = f"bold {LIGHT_GREEN}"
+ARROW = f"bold {WHITE}"  # jump direction ↑ ↓
 UNDOC = f"bold {LIGHT_RED}"
 SYSTEM = LIGHT_GREEN
 COMMENT = LIGHT_GRAY
