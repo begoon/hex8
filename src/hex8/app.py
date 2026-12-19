@@ -70,6 +70,17 @@ HELP = """\
 """
 
 
+def help_text() -> str:
+    """HELP with the key column (the first 18 characters of indented lines) in white."""
+    lines = []
+    for line in HELP.format(version=__version__).splitlines():
+        if line.startswith("  ") and line[2] != " " and len(line) > 18:
+            keys = line[:18].rstrip()
+            line = f"  [b {P.WHITE}]{keys[2:]}[/]" + line[len(keys) :]
+        lines.append(line)
+    return "\n".join(lines) + "\n"
+
+
 class Listing(ScrollView, can_focus=True):
     DEFAULT_CSS = """
     Listing {
@@ -497,7 +508,7 @@ class Hex8(App):
 
     def action_help(self) -> None:
         if not self.modal_open():
-            self.push_screen(Help(HELP.format(version=__version__)))
+            self.push_screen(Help(help_text()))
 
     def action_goto(self) -> None:
         if self.modal_open():
