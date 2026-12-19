@@ -48,6 +48,7 @@ async def test_raw_mode_and_regions():
         assert not app.doc.regions
         await pilot.press("home", "r")
         assert app.doc.raw and app.pos == 0
+        assert "Raw" in str(app.listing.border_subtitle) and "Disasm" in str(app.listing.border_subtitle)
         await pilot.press("end")
         assert app.doc.zone(app.pos) == "footer"
         await pilot.press("r")

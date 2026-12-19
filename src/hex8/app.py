@@ -302,8 +302,6 @@ class Hex8(App):
         item(self.mode[0], self.mode[1:])
         item(doc.cpu[0], doc.cpu[1:])
         item(doc.encoding[0], doc.encoding[1:])
-        if doc.raw:
-            item("R", "aw")
         if f.format != "bin":
             t.append(f"   {f.format.upper()} {hex4(f.start)}-{hex4(f.end)} entry {hex4(f.entry)} ")
             ok = f.checksum_ok
@@ -320,7 +318,8 @@ class Hex8(App):
         self.query_one("#status", StatusBar).update(t)
         listing = self.listing
         listing.border_title = f" {f.name} "
-        listing.border_subtitle = f" {self.mode} "
+        raw = f"[bold {P.LIGHT_RED}]Raw[/] " if doc.raw else ""
+        listing.border_subtitle = f" {raw}{self.mode} "
 
     def say(self, message: str) -> None:
         self.message = message
